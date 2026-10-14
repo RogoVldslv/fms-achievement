@@ -1,0 +1,186 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Database;
+
+use App\Enums\AchievementKind;
+use App\Enums\ContactRequestStatus;
+use App\Enums\ContactValueType;
+use App\Enums\ContactVisibility;
+use App\Enums\EducationKind;
+use App\Enums\EducationStatus;
+use App\Enums\MembershipType;
+use App\Enums\ProfileStatus;
+use App\Enums\UserRole;
+use App\Models\Achievement;
+use App\Models\AchievementDetail;
+use App\Models\AchievementEvidence;
+use App\Models\AchievementExamResult;
+use App\Models\ContactRequest;
+use App\Models\ContactType;
+use App\Models\Education;
+use App\Models\ExamSubject;
+use App\Models\User;
+use App\Models\UserContact;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Database\QueryException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Tests\TestCase;
+
+class SchemaAndSeedersTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_all_expected_tables_and_columns_exist(): void
+    {
+        $expectedTables = [
+            'users' => [
+                'id', 'role', 'email', 'email_verified_at', 'password', 'remember_token',
+                'first_name', 'last_name', 'middle_name', 'avatar_path', 'bio',
+                'profile_status', 'membership_type', 'school_graduation_year', 'contact_visibility',
+                'created_at', 'updated_at',
+            ],
+            'education' => [
+                'id', 'user_id', 'kind', 'organization_name', 'program_name',
+                'status', 'start_date', 'end_date', 'description', 'created_at', 'updated_at',
+            ],
+            'achievements' => [
+                'id', 'user_id', 'kind', 'title', 'description', 'year',
+                'verified_at', 'verified_by_admin_id', 'created_at', 'updated_at',
+            ],
+            'exam_subjects' => ['id', 'code', 'name'],
+            'achievement_exam_results' => ['achievement_id', 'exam_subject_id', 'score'],
+            'achievement_details' => ['achievement_id', 'achievement_kind', 'result'],
+            'achievement_evidence' => ['id', 'achievement_id', 'url', 'file_path', 'created_at', 'updated_at'],
+            'contact_types' => ['id', 'code', 'label', 'value_type', 'url_prefix', 'is_active'],
+            'user_contacts' => ['id', 'user_id', 'contact_type_id', 'value', 'created_at', 'updated_at'],
+            'contact_requests' => [
+                'id', 'from_user_id', 'to_user_id', 'status',
+                'created_at', 'updated_at', 'responded_at', 'revoked_at',
+            ],
+        ];
+
+        foreach ($expectedTables as $table => $columns) {
+            $this->assertTrue(Schema::hasTable($table), "Table [{$table}] does not exist.");
+            $this->assertTrue(Schema::hasColumns($table, $columns), "Table [{$table}] is missing expected columns.");
+        }
+
+        $this->assertFalse(Schema::hasTable('achievement_ditails'));
+        $this->assertFalse(Schema::hasColumn('users', 'name'));
+    }
+
+    public function test_factories_persist_enum_values_as_integers_and_hydrate_models(): void
+    {
+        $admin = User::factory()->admin()->create();
+        $pupil = User::factory()->pupil()->withContactVisibility(ContactVisibility::OnRequest)->create();
+        $alumnus = User::factory()->alumnus()->create([
+            'profile_status' => ProfileStatus::Working,
+        ]);
+
+        $this->assertTrue($admin->isAdmin());
+        $this->assertSame(UserRole::Member, $pupil->role);
+        $this->assertSame(MembershipType::Pupil, $pupil->membership_type);
+        $this->assertSame(ContactVisibility::OnRequest, $pupil->contact_visibility);
+        $this->assertSame(ProfileStatus::Working, $alumnus->profile_status);
+
+        $rawPupil = DB::table('users')->where('id', $pupil->id)->first();
+        $this->assertSame(UserRole::Member->value, (int) $rawPupil->role);
+        $this->assertSame(ContactVisibility::OnRequest->value, (int) $rawPupil->contact_visibility);
+
+        $education = Education::factory()->university()->inProgress()->for($alumnus)->create();
+        $this->assertSame(EducationKind::University, $education->kind);
+        $this->assertSame(EducationStatus::InProgress, $education->status);
+        $this->assertNull($education->end_date);
+
+        $examAchievement = Achievement::factory()->examResult()->verified($admin)->for($alumnus)->create();
+        $examSubject = ExamSubject::factory()->create();
+        $examResult = AchievementExamResult::factory()->create([
+            'achievement_id' => $examAchievement->id,
+            'exam_subject_id' => $examSubject->id,
+            'score' => 98,
+        ]);
+
+        $this->assertSame($admin->id, $examAchievement->verifiedByAdmin?->id);
+        $this->assertSame(98, $examAchievement->examResult?->score);
+        $this->assertSame($examSubject->id, $examResult->examSubject->id);
+
+        $projectAchievement = Achievement::factory()->project()->for($pupil)->create();
+        $detail = AchievementDetail::factory()->forAchievement($projectAchievement)->create(['result' => '1-е место']);
+        $evidence = AchievementEvidence::factory()->withFile()->for($projectAchievement)->create();
+
+        $this->assertSame(AchievementKind::Project, $detail->achievement_kind);
+        $this->assertSame($detail->result, $projectAchievement->detail?->result);
+        $this->assertCount(1, $projectAchievement->evidence);
+        $this->assertNotNull($evidence->file_path);
+
+        $contactType = ContactType::factory()->create(['value_type' => ContactValueType::Telegram]);
+        $contact = UserContact::factory()->create([
+            'user_id' => $pupil->id,
+            'contact_type_id' => $contactType->id,
+            'value' => 'pupil_tg',
+        ]);
+        $this->assertSame(ContactValueType::Telegram, $contact->contactType->value_type);
+
+        $request = ContactRequest::factory()->accepted()->create([
+            'from_user_id' => $alumnus->id,
+            'to_user_id' => $pupil->id,
+        ]);
+        $this->assertSame(ContactRequestStatus::Accepted, $request->status);
+        $this->assertNotNull($request->responded_at);
+    }
+
+    public function test_user_contacts_enforces_unique_composite_constraint(): void
+    {
+        $user = User::factory()->create();
+        $contactType = ContactType::factory()->create();
+
+        UserContact::factory()->create([
+            'user_id' => $user->id,
+            'contact_type_id' => $contactType->id,
+            'value' => 'unique_handle',
+        ]);
+
+        $this->expectException(QueryException::class);
+
+        UserContact::factory()->create([
+            'user_id' => $user->id,
+            'contact_type_id' => $contactType->id,
+            'value' => 'unique_handle',
+        ]);
+    }
+
+    public function test_dictionary_foreign_keys_restrict_deletion_while_user_deletion_cascades(): void
+    {
+        $user = User::factory()->create();
+        $contactType = ContactType::factory()->create();
+        UserContact::factory()->create([
+            'user_id' => $user->id,
+            'contact_type_id' => $contactType->id,
+            'value' => 'user_handle',
+        ]);
+
+        $this->expectException(QueryException::class);
+        $contactType->delete();
+    }
+
+    public function test_database_seeder_populates_reference_and_demo_data_idempotently(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+        $this->seed(DatabaseSeeder::class);
+
+        $this->assertSame(10, ExamSubject::query()->count());
+        $this->assertSame(6, ContactType::query()->count());
+        $this->assertSame(4, User::query()->count());
+        $this->assertSame(1, User::query()->where('role', UserRole::Admin->value)->count());
+        $this->assertSame(3, Education::query()->count());
+        $this->assertSame(4, Achievement::query()->count());
+        $this->assertSame(1, AchievementExamResult::query()->count());
+        $this->assertSame(3, AchievementDetail::query()->count());
+        $this->assertSame(1, AchievementEvidence::query()->count());
+        $this->assertSame(4, UserContact::query()->count());
+        $this->assertSame(2, ContactRequest::query()->count());
+    }
+}

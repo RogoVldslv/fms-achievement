@@ -1,5 +1,9 @@
 <?php
 
+declare(strict_types=1);
+
+use App\Enums\ContactVisibility;
+use App\Enums\UserRole;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -13,11 +17,20 @@ return new class extends Migration
     {
         Schema::create('users', function (Blueprint $table) {
             $table->id();
-            $table->string('name');
+            $table->unsignedTinyInteger('role')->default(UserRole::Member->value);
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
             $table->rememberToken();
+            $table->string('first_name');
+            $table->string('last_name');
+            $table->string('middle_name')->nullable();
+            $table->string('avatar_path')->nullable();
+            $table->text('bio')->nullable();
+            $table->unsignedTinyInteger('profile_status')->nullable();
+            $table->unsignedTinyInteger('membership_type')->nullable();
+            $table->unsignedSmallInteger('school_graduation_year')->nullable();
+            $table->unsignedTinyInteger('contact_visibility')->default(ContactVisibility::Private->value);
             $table->timestamps();
         });
 
