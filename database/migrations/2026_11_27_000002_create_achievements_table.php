@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\AchievementModerationStatus;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
@@ -20,11 +21,16 @@ return new class extends Migration
             $table->string('title');
             $table->text('description')->nullable();
             $table->unsignedSmallInteger('year')->nullable();
+            $table->unsignedTinyInteger('moderation_status')->default(AchievementModerationStatus::Pending->value);
+            $table->text('rejection_reason')->nullable();
             $table->timestamp('verified_at')->nullable();
             $table->foreignId('verified_by_admin_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->timestamp('rejected_at')->nullable();
+            $table->foreignId('rejected_by_admin_id')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamps();
 
             $table->index(['user_id', 'kind']);
+            $table->index(['user_id', 'moderation_status']);
         });
     }
 

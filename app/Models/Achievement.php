@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\AchievementKind;
+use App\Enums\AchievementModerationStatus;
 use Database\Factories\AchievementFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -19,8 +20,12 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
     'title',
     'description',
     'year',
+    'moderation_status',
+    'rejection_reason',
     'verified_at',
     'verified_by_admin_id',
+    'rejected_at',
+    'rejected_by_admin_id',
 ])]
 class Achievement extends Model
 {
@@ -34,8 +39,10 @@ class Achievement extends Model
     {
         return [
             'kind' => AchievementKind::class,
+            'moderation_status' => AchievementModerationStatus::class,
             'year' => 'integer',
             'verified_at' => 'datetime',
+            'rejected_at' => 'datetime',
         ];
     }
 
@@ -53,6 +60,14 @@ class Achievement extends Model
     public function verifiedByAdmin(): BelongsTo
     {
         return $this->belongsTo(User::class, 'verified_by_admin_id');
+    }
+
+    /**
+     * @return BelongsTo<User, $this>
+     */
+    public function rejectedByAdmin(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'rejected_by_admin_id');
     }
 
     /**

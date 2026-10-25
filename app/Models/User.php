@@ -10,6 +10,9 @@ use App\Enums\MembershipType;
 use App\Enums\ProfileStatus;
 use App\Enums\UserRole;
 use Database\Factories\UserFactory;
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Models\Contracts\HasName;
+use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -32,7 +35,7 @@ use Illuminate\Notifications\Notifiable;
     'contact_visibility',
 ])]
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable
+class User extends Authenticatable implements FilamentUser, HasName
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
@@ -60,6 +63,25 @@ class User extends Authenticatable
         return $this->role === UserRole::Admin;
     }
 
+    public function canAccessPanel(Panel $panel): bool
+    {
+        return $this->isAdmin();
+    }
+
+    public function getFilamentName(): string
+    {
+        return $this->fullName();
+    }
+
+    public function fullName(): string
+    {
+        return trim(implode(' ', array_filter([
+            $this->last_name,
+            $this->first_name,
+            $this->middle_name,
+        ])));
+    }
+
     /**
      * @return HasMany<Education, $this>
      */
@@ -82,6 +104,14 @@ class User extends Authenticatable
     public function verifiedAchievements(): HasMany
     {
         return $this->hasMany(Achievement::class, 'verified_by_admin_id');
+    }
+
+    /**
+     * @return HasMany<Achievement, $this>
+     */
+    public function rejectedAchievements(): HasMany
+    {
+        return $this->hasMany(Achievement::class, 'rejected_by_admin_id');
     }
 
     /**

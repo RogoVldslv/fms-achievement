@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use App\Enums\AchievementKind;
+use App\Enums\AchievementModerationStatus;
 use App\Enums\ContactRequestStatus;
 use App\Enums\ContactValueType;
 use App\Enums\ContactVisibility;
@@ -31,6 +32,7 @@ class DomainEnumsTest extends TestCase
             'EducationKind' => [EducationKind::class],
             'EducationStatus' => [EducationStatus::class],
             'AchievementKind' => [AchievementKind::class],
+            'AchievementModerationStatus' => [AchievementModerationStatus::class],
             'ContactValueType' => [ContactValueType::class],
             'ContactRequestStatus' => [ContactRequestStatus::class],
         ];

@@ -49,7 +49,10 @@ class SchemaAndSeedersTest extends TestCase
             ],
             'achievements' => [
                 'id', 'user_id', 'kind', 'title', 'description', 'year',
-                'verified_at', 'verified_by_admin_id', 'created_at', 'updated_at',
+                'moderation_status', 'rejection_reason',
+                'verified_at', 'verified_by_admin_id',
+                'rejected_at', 'rejected_by_admin_id',
+                'created_at', 'updated_at',
             ],
             'exam_subjects' => ['id', 'code', 'name'],
             'achievement_exam_results' => ['achievement_id', 'exam_subject_id', 'score'],

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Factories;
 
 use App\Enums\AchievementKind;
+use App\Enums\AchievementModerationStatus;
 use App\Models\Achievement;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -27,8 +28,12 @@ class AchievementFactory extends Factory
             'title' => fake()->sentence(4),
             'description' => fake()->optional()->paragraph(),
             'year' => fake()->numberBetween(2020, 2026),
+            'moderation_status' => AchievementModerationStatus::Pending,
+            'rejection_reason' => null,
             'verified_at' => null,
             'verified_by_admin_id' => null,
+            'rejected_at' => null,
+            'rejected_by_admin_id' => null,
         ];
     }
 
@@ -63,8 +68,24 @@ class AchievementFactory extends Factory
     public function verified(?User $admin = null): static
     {
         return $this->state(fn (array $attributes) => [
+            'moderation_status' => AchievementModerationStatus::Approved,
+            'rejection_reason' => null,
             'verified_at' => now(),
             'verified_by_admin_id' => $admin?->id ?? User::factory()->admin(),
+            'rejected_at' => null,
+            'rejected_by_admin_id' => null,
+        ]);
+    }
+
+    public function rejected(?User $admin = null, string $reason = 'Недостаточно подтверждающих данных'): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'moderation_status' => AchievementModerationStatus::Rejected,
+            'rejection_reason' => $reason,
+            'verified_at' => null,
+            'verified_by_admin_id' => null,
+            'rejected_at' => now(),
+            'rejected_by_admin_id' => $admin?->id ?? User::factory()->admin(),
         ]);
     }
 }
