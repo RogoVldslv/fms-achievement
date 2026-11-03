@@ -13,10 +13,14 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('achievement_exam_results', function (Blueprint $table) {
-            $table->foreignId('achievement_id')->primary()->constrained()->cascadeOnDelete();
+        Schema::create('exam_results', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->foreignId('exam_subject_id')->constrained()->restrictOnDelete();
             $table->unsignedSmallInteger('score');
+            $table->timestamps();
+
+            $table->unique(['user_id', 'exam_subject_id'], 'exam_results_user_subject_unique');
         });
     }
 
@@ -25,6 +29,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('achievement_exam_results');
+        Schema::dropIfExists('exam_results');
     }
 };

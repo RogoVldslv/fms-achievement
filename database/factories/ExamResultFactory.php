@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
-use App\Models\Achievement;
-use App\Models\AchievementExamResult;
+use App\Models\ExamResult;
 use App\Models\ExamSubject;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends Factory<AchievementExamResult>
+ * @extends Factory<ExamResult>
  */
-class AchievementExamResultFactory extends Factory
+class ExamResultFactory extends Factory
 {
     /**
      * Define the model's default state.
@@ -22,7 +22,7 @@ class AchievementExamResultFactory extends Factory
     public function definition(): array
     {
         return [
-            'achievement_id' => Achievement::factory()->examResult(),
+            'user_id' => User::factory(),
             'exam_subject_id' => ExamSubject::factory(),
             'score' => fake()->numberBetween(60, 100),
         ];

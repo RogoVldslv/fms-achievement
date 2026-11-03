@@ -19,10 +19,12 @@ class DatabaseSeeder extends Seeder
         $this->call([
             ExamSubjectSeeder::class,
             ContactTypeSeeder::class,
+            UserSeeder::class,
+            EducationSeeder::class,
+            AchievementSeeder::class,
+            ExamResultSeeder::class,
+            UserContactSeeder::class,
+            ContactRequestSeeder::class,
         ]);
-
-        if (! app()->isProduction()) {
-            $this->call(DemoCommunitySeeder::class);
-        }
     }
 }

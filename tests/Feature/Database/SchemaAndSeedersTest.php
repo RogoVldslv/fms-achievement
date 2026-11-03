@@ -12,14 +12,15 @@ use App\Enums\EducationKind;
 use App\Enums\EducationStatus;
 use App\Enums\MembershipType;
 use App\Enums\ProfileStatus;
+use App\Enums\ProfileVisibility;
 use App\Enums\UserRole;
 use App\Models\Achievement;
 use App\Models\AchievementDetail;
 use App\Models\AchievementEvidence;
-use App\Models\AchievementExamResult;
 use App\Models\ContactRequest;
 use App\Models\ContactType;
 use App\Models\Education;
+use App\Models\ExamResult;
 use App\Models\ExamSubject;
 use App\Models\User;
 use App\Models\UserContact;
@@ -40,7 +41,7 @@ class SchemaAndSeedersTest extends TestCase
             'users' => [
                 'id', 'role', 'email', 'email_verified_at', 'password', 'remember_token',
                 'first_name', 'last_name', 'middle_name', 'avatar_path', 'bio',
-                'profile_status', 'membership_type', 'school_graduation_year', 'contact_visibility',
+                'profile_status', 'membership_type', 'school_graduation_year', 'profile_visibility', 'contact_visibility',
                 'created_at', 'updated_at',
             ],
             'education' => [
@@ -55,7 +56,7 @@ class SchemaAndSeedersTest extends TestCase
                 'created_at', 'updated_at',
             ],
             'exam_subjects' => ['id', 'code', 'name'],
-            'achievement_exam_results' => ['achievement_id', 'exam_subject_id', 'score'],
+            'exam_results' => ['id', 'user_id', 'exam_subject_id', 'score', 'created_at', 'updated_at'],
             'achievement_details' => ['achievement_id', 'achievement_kind', 'result'],
             'achievement_evidence' => ['id', 'achievement_id', 'url', 'file_path', 'created_at', 'updated_at'],
             'contact_types' => ['id', 'code', 'label', 'value_type', 'url_prefix', 'is_active'],
@@ -78,7 +79,10 @@ class SchemaAndSeedersTest extends TestCase
     public function test_factories_persist_enum_values_as_integers_and_hydrate_models(): void
     {
         $admin = User::factory()->admin()->create();
-        $pupil = User::factory()->pupil()->withContactVisibility(ContactVisibility::OnRequest)->create();
+        $pupil = User::factory()->pupil()
+            ->withProfileVisibility(ProfileVisibility::Members)
+            ->withContactVisibility(ContactVisibility::OnRequest)
+            ->create();
         $alumnus = User::factory()->alumnus()->create([
             'profile_status' => ProfileStatus::Working,
         ]);
@@ -86,6 +90,7 @@ class SchemaAndSeedersTest extends TestCase
         $this->assertTrue($admin->isAdmin());
         $this->assertSame(UserRole::Member, $pupil->role);
         $this->assertSame(MembershipType::Pupil, $pupil->membership_type);
+        $this->assertSame(ProfileVisibility::Members, $pupil->profile_visibility);
         $this->assertSame(ContactVisibility::OnRequest, $pupil->contact_visibility);
         $this->assertSame(ProfileStatus::Working, $alumnus->profile_status);
 
@@ -98,16 +103,15 @@ class SchemaAndSeedersTest extends TestCase
         $this->assertSame(EducationStatus::InProgress, $education->status);
         $this->assertNull($education->end_date);
 
-        $examAchievement = Achievement::factory()->examResult()->verified($admin)->for($alumnus)->create();
         $examSubject = ExamSubject::factory()->create();
-        $examResult = AchievementExamResult::factory()->create([
-            'achievement_id' => $examAchievement->id,
+        $examResult = ExamResult::factory()->create([
+            'user_id' => $alumnus->id,
             'exam_subject_id' => $examSubject->id,
             'score' => 98,
         ]);
 
-        $this->assertSame($admin->id, $examAchievement->verifiedByAdmin?->id);
-        $this->assertSame(98, $examAchievement->examResult?->score);
+        $this->assertSame(98, $examResult->score);
+        $this->assertSame($alumnus->id, $examResult->user->id);
         $this->assertSame($examSubject->id, $examResult->examSubject->id);
 
         $projectAchievement = Achievement::factory()->project()->for($pupil)->create();
@@ -179,8 +183,8 @@ class SchemaAndSeedersTest extends TestCase
         $this->assertSame(4, User::query()->count());
         $this->assertSame(1, User::query()->where('role', UserRole::Admin->value)->count());
         $this->assertSame(3, Education::query()->count());
-        $this->assertSame(4, Achievement::query()->count());
-        $this->assertSame(1, AchievementExamResult::query()->count());
+        $this->assertSame(3, Achievement::query()->count());
+        $this->assertSame(6, ExamResult::query()->count());
         $this->assertSame(3, AchievementDetail::query()->count());
         $this->assertSame(1, AchievementEvidence::query()->count());
         $this->assertSame(4, UserContact::query()->count());

@@ -19,10 +19,10 @@ class ExamSubject extends Model
     public $timestamps = false;
 
     /**
-     * @return HasMany<AchievementExamResult, $this>
+     * @return HasMany<ExamResult, $this>
      */
     public function examResults(): HasMany
     {
-        return $this->hasMany(AchievementExamResult::class);
+        return $this->hasMany(ExamResult::class);
     }
 }

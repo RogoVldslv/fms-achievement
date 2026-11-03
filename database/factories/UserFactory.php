@@ -7,6 +7,7 @@ namespace Database\Factories;
 use App\Enums\ContactVisibility;
 use App\Enums\MembershipType;
 use App\Enums\ProfileStatus;
+use App\Enums\ProfileVisibility;
 use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -44,6 +45,7 @@ class UserFactory extends Factory
             'profile_status' => fake()->randomElement(ProfileStatus::cases()),
             'membership_type' => fake()->randomElement(MembershipType::cases()),
             'school_graduation_year' => fake()->numberBetween(2016, 2029),
+            'profile_visibility' => ProfileVisibility::Public,
             'contact_visibility' => ContactVisibility::Members,
         ];
     }
@@ -85,6 +87,13 @@ class UserFactory extends Factory
             'membership_type' => MembershipType::Alumnus,
             'profile_status' => fake()->randomElement([ProfileStatus::Student, ProfileStatus::Working]),
             'school_graduation_year' => fake()->numberBetween(2015, 2026),
+        ]);
+    }
+
+    public function withProfileVisibility(ProfileVisibility $visibility): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'profile_visibility' => $visibility,
         ]);
     }
 

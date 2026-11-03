@@ -71,14 +71,6 @@ class Achievement extends Model
     }
 
     /**
-     * @return HasOne<AchievementExamResult, $this>
-     */
-    public function examResult(): HasOne
-    {
-        return $this->hasOne(AchievementExamResult::class);
-    }
-
-    /**
      * @return HasOne<AchievementDetail, $this>
      */
     public function detail(): HasOne

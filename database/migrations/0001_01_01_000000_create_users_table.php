@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\ContactVisibility;
+use App\Enums\ProfileVisibility;
 use App\Enums\UserRole;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
@@ -30,6 +31,7 @@ return new class extends Migration
             $table->unsignedTinyInteger('profile_status')->nullable();
             $table->unsignedTinyInteger('membership_type')->nullable();
             $table->unsignedSmallInteger('school_graduation_year')->nullable();
+            $table->unsignedTinyInteger('profile_visibility')->default(ProfileVisibility::Public->value);
             $table->unsignedTinyInteger('contact_visibility')->default(ContactVisibility::Private->value);
             $table->timestamps();
         });

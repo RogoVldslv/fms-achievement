@@ -37,13 +37,6 @@ class AchievementFactory extends Factory
         ];
     }
 
-    public function examResult(): static
-    {
-        return $this->state(fn (array $attributes) => [
-            'kind' => AchievementKind::ExamResult,
-        ]);
-    }
-
     public function olympiad(): static
     {
         return $this->state(fn (array $attributes) => [

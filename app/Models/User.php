@@ -8,6 +8,7 @@ namespace App\Models;
 use App\Enums\ContactVisibility;
 use App\Enums\MembershipType;
 use App\Enums\ProfileStatus;
+use App\Enums\ProfileVisibility;
 use App\Enums\UserRole;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
@@ -19,6 +20,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Storage;
 
 #[Fillable([
     'role',
@@ -32,6 +34,7 @@ use Illuminate\Notifications\Notifiable;
     'profile_status',
     'membership_type',
     'school_graduation_year',
+    'profile_visibility',
     'contact_visibility',
 ])]
 #[Hidden(['password', 'remember_token'])]
@@ -54,6 +57,7 @@ class User extends Authenticatable implements FilamentUser, HasName
             'profile_status' => ProfileStatus::class,
             'membership_type' => MembershipType::class,
             'school_graduation_year' => 'integer',
+            'profile_visibility' => ProfileVisibility::class,
             'contact_visibility' => ContactVisibility::class,
         ];
     }
@@ -63,9 +67,36 @@ class User extends Authenticatable implements FilamentUser, HasName
         return $this->role === UserRole::Admin;
     }
 
+    public function isPupil(): bool
+    {
+        return $this->membership_type === MembershipType::Pupil;
+    }
+
+    public function isAlumnus(): bool
+    {
+        return $this->membership_type === MembershipType::Alumnus;
+    }
+
     public function canAccessPanel(Panel $panel): bool
     {
-        return $this->isAdmin();
+        return match ($panel->getId()) {
+            'admin' => $this->isAdmin(),
+            'cabinet' => true,
+            default => $this->isAdmin(),
+        };
+    }
+
+    public function avatarUrl(): ?string
+    {
+        if (blank($this->avatar_path)) {
+            return null;
+        }
+
+        if (str_starts_with($this->avatar_path, 'http://') || str_starts_with($this->avatar_path, 'https://')) {
+            return $this->avatar_path;
+        }
+
+        return Storage::disk('public')->url($this->avatar_path);
     }
 
     public function getFilamentName(): string
@@ -96,6 +127,14 @@ class User extends Authenticatable implements FilamentUser, HasName
     public function achievements(): HasMany
     {
         return $this->hasMany(Achievement::class);
+    }
+
+    /**
+     * @return HasMany<ExamResult, $this>
+     */
+    public function examResults(): HasMany
+    {
+        return $this->hasMany(ExamResult::class);
     }
 
     /**
