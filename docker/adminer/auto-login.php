@@ -1,6 +1,10 @@
 <?php
 
-final class AdminerAutoLogin extends Adminer\Plugin
+declare(strict_types=1);
+
+use Adminer\Plugin;
+
+final class AdminerAutoLogin extends Plugin
 {
     public function __construct()
     {
@@ -15,4 +19,4 @@ final class AdminerAutoLogin extends Adminer\Plugin
     }
 }
 
-return new AdminerAutoLogin();
+return new AdminerAutoLogin;
