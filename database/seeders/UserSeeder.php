@@ -6,7 +6,6 @@ namespace Database\Seeders;
 
 use App\Enums\ContactVisibility;
 use App\Enums\MembershipType;
-use App\Enums\ProfileStatus;
 use App\Enums\ProfileVisibility;
 use App\Enums\UserRole;
 use App\Models\User;
@@ -46,7 +45,6 @@ class UserSeeder extends Seeder
                 'last_name' => 'Петров',
                 'middle_name' => 'Сергеевич',
                 'bio' => 'Учусь в 10 классе, увлекаюсь олимпиадной математикой и программированием.',
-                'profile_status' => ProfileStatus::Pupil,
                 'membership_type' => MembershipType::Pupil,
                 'school_graduation_year' => 2028,
                 'profile_visibility' => ProfileVisibility::Public,
@@ -64,7 +62,6 @@ class UserSeeder extends Seeder
                 'last_name' => 'Смирнова',
                 'middle_name' => 'Алексеевна',
                 'bio' => 'Выпускница ФМШ, студентка факультета компьютерных наук.',
-                'profile_status' => ProfileStatus::Student,
                 'membership_type' => MembershipType::Alumnus,
                 'school_graduation_year' => 2024,
                 'profile_visibility' => ProfileVisibility::Public,
@@ -81,7 +78,6 @@ class UserSeeder extends Seeder
                 'first_name' => 'Дмитрий',
                 'last_name' => 'Соколов',
                 'bio' => 'Выпускник 2020 года, backend-разработчик.',
-                'profile_status' => ProfileStatus::Working,
                 'membership_type' => MembershipType::Alumnus,
                 'school_graduation_year' => 2020,
                 'profile_visibility' => ProfileVisibility::Members,

@@ -7,7 +7,6 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\ContactVisibility;
 use App\Enums\MembershipType;
-use App\Enums\ProfileStatus;
 use App\Enums\ProfileVisibility;
 use App\Enums\UserRole;
 use Database\Factories\UserFactory;
@@ -31,7 +30,6 @@ use Illuminate\Support\Facades\Storage;
     'middle_name',
     'avatar_path',
     'bio',
-    'profile_status',
     'membership_type',
     'school_graduation_year',
     'profile_visibility',
@@ -54,7 +52,6 @@ class User extends Authenticatable implements FilamentUser, HasName
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'role' => UserRole::class,
-            'profile_status' => ProfileStatus::class,
             'membership_type' => MembershipType::class,
             'school_graduation_year' => 'integer',
             'profile_visibility' => ProfileVisibility::class,

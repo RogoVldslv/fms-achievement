@@ -10,7 +10,6 @@ use App\Enums\ContactValueType;
 use App\Enums\ContactVisibility;
 use App\Enums\EducationKind;
 use App\Enums\EducationStatus;
-use App\Enums\ProfileStatus;
 use App\Enums\ProfileVisibility;
 use App\Models\Achievement;
 use App\Models\ContactRequest;
@@ -246,21 +245,12 @@ class CabinetPage extends Page
 
                 return [
                     'avatar_path' => $user->avatar_path,
-                    'profile_status' => $user->profile_status?->value,
                     'bio' => $user->bio,
                     'educations' => $educations,
                 ];
             })
             ->schema(function (): array {
                 $user = $this->currentUser();
-                $statusOptions = $user->isAlumnus()
-                    ? [
-                        ProfileStatus::Student->value => ProfileStatus::Student->label(),
-                        ProfileStatus::Working->value => ProfileStatus::Working->label(),
-                    ]
-                    : [
-                        ProfileStatus::Pupil->value => ProfileStatus::Pupil->label(),
-                    ];
 
                 $tabs = [
                     Tab::make('Профиль и о себе')
@@ -302,7 +292,6 @@ class CabinetPage extends Page
 
                 app(CabinetProfileService::class)->updateProfile($user, [
                     'avatar_path' => $data['avatar_path'] ?? null,
-                    'profile_status' => $data['profile_status'] ?? null,
                     'bio' => $data['bio'] ?? null,
                 ]);
 

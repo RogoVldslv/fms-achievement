@@ -21,7 +21,6 @@ use App\Models\ExamResult;
 use App\Models\ExamSubject;
 use App\Models\User;
 use App\Models\UserContact;
-use App\Services\CabinetProfileService;
 use App\Services\EducationService;
 use Database\Seeders\ContactTypeSeeder;
 use Database\Seeders\ExamSubjectSeeder;
@@ -236,19 +235,13 @@ class CabinetPageTest extends TestCase
 
     public function test_alumnus_can_manage_education_and_publish_without_premoderation(): void
     {
-        $alumnus = User::factory()->alumnus()->create([
-            'profile_status' => ProfileStatus::Student,
-        ]);
+        $alumnus = User::factory()->alumnus()->create();
 
         $this->actingAs($alumnus);
 
         Livewire::test(CabinetPage::class)
             ->callAction('editProfile', [
                 'bio' => 'Выпускник ФМШ, учусь на ФКН.',
-                'profile_status' => ProfileStatus::Working->value,
-            ])
-            ->assertHasNoActionErrors()
-            ->callAction('editEducation', [
                 'educations' => [
                     [
                         'id' => null,
@@ -275,15 +268,15 @@ class CabinetPageTest extends TestCase
             ->assertSee('НИУ ВШЭ')
             ->assertSee('2024–2028 (ожидается)')
             ->assertSee('Учусь на бюджетном отделении')
-            ->assertSee('Редактировать образование')
             ->assertSee('Сертификат ментора')
+            ->assertDontSee('Редактировать образование')
             ->assertDontSee('Баллы ЕГЭ')
             ->assertDontSee('На проверке / Отклонённые')
             ->call('setActiveTab', 'moderation')
             ->assertSet('activeTab', 'portfolio');
 
         $alumnus->refresh();
-        $this->assertSame(ProfileStatus::Working, $alumnus->profile_status);
+        $this->assertSame('Выпускник ФМШ, учусь на ФКН.', $alumnus->bio);
         $this->assertDatabaseHas('education', [
             'user_id' => $alumnus->id,
             'organization_name' => 'НИУ ВШЭ',
@@ -295,7 +288,7 @@ class CabinetPageTest extends TestCase
         ]);
     }
 
-    public function test_pupil_cannot_add_education_or_set_working_status(): void
+    public function test_pupil_cannot_add_education(): void
     {
         $pupil = User::factory()->pupil()->create();
 
@@ -307,16 +300,6 @@ class CabinetPageTest extends TestCase
                 'status' => EducationStatus::InProgress->value,
                 'start_date' => '2026-09-01',
             ],
-        ]);
-    }
-
-    public function test_pupil_cannot_change_profile_status_away_from_pupil(): void
-    {
-        $pupil = User::factory()->pupil()->create();
-
-        $this->expectException(InvalidArgumentException::class);
-        app(CabinetProfileService::class)->updateProfile($pupil, [
-            'profile_status' => ProfileStatus::Working,
         ]);
     }
 

@@ -28,7 +28,6 @@ return new class extends Migration
             $table->string('middle_name')->nullable();
             $table->string('avatar_path')->nullable();
             $table->text('bio')->nullable();
-            $table->unsignedTinyInteger('profile_status')->nullable();
             $table->unsignedTinyInteger('membership_type')->nullable();
             $table->unsignedSmallInteger('school_graduation_year')->nullable();
             $table->unsignedTinyInteger('profile_visibility')->default(ProfileVisibility::Public->value);

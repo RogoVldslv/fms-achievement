@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Enums\ContactVisibility;
-use App\Enums\ProfileStatus;
 use App\Enums\ProfileVisibility;
 use App\Models\ContactType;
 use App\Models\User;
@@ -40,25 +39,14 @@ class CabinetProfileService
     }
 
     /**
-     * @param  array{bio?: ?string, avatar_path?: ?string, profile_status?: ProfileStatus|int|null}  $data
+     * @param  array{bio?: ?string, avatar_path?: ?string}  $data
      */
     public function updateProfile(User $user, array $data): User
     {
         $oldAvatar = $user->avatar_path;
-        $newAvatar = array_key_exists('avatar_path', $data) ? $data['avatar_path'] : $oldAvatar;
-
-        $profileStatus = $user->profile_status;
-        if (array_key_exists('profile_status', $data) && $data['profile_status'] !== null) {
-            $candidate = $data['profile_status'] instanceof ProfileStatus
-                ? $data['profile_status']
-                : ProfileStatus::from((int) $data['profile_status']);
-
-            if ($user->isPupil() && $candidate !== ProfileStatus::Pupil) {
-                throw new InvalidArgumentException('Ученик может иметь только статус «Школьник».');
-            }
-
-            $profileStatus = $candidate;
-        }
+        $newAvatar = array_key_exists('avatar_path', $data)
+            ? $this->resolveValidatedAvatarPath($oldAvatar, $data['avatar_path'])
+            : $oldAvatar;
 
         $bio = array_key_exists('bio', $data)
             ? (filled($data['bio']) ? trim((string) $data['bio']) : null)
@@ -67,7 +55,6 @@ class CabinetProfileService
         $user->update([
             'bio' => $bio,
             'avatar_path' => $newAvatar,
-            'profile_status' => $profileStatus,
         ]);
 
         if (

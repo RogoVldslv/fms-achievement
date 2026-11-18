@@ -12,7 +12,6 @@ use App\Enums\ContactVisibility;
 use App\Enums\EducationKind;
 use App\Enums\EducationStatus;
 use App\Enums\MembershipType;
-use App\Enums\ProfileStatus;
 use App\Enums\ProfileVisibility;
 use App\Enums\UserRole;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -27,7 +26,6 @@ class DomainEnumsTest extends TestCase
     {
         return [
             'UserRole' => [UserRole::class],
-            'ProfileStatus' => [ProfileStatus::class],
             'ProfileVisibility' => [ProfileVisibility::class],
             'MembershipType' => [MembershipType::class],
             'ContactVisibility' => [ContactVisibility::class],

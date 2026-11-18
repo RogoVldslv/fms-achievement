@@ -6,7 +6,6 @@ namespace Database\Factories;
 
 use App\Enums\ContactVisibility;
 use App\Enums\MembershipType;
-use App\Enums\ProfileStatus;
 use App\Enums\ProfileVisibility;
 use App\Enums\UserRole;
 use App\Models\User;
@@ -42,7 +41,6 @@ class UserFactory extends Factory
             'middle_name' => null,
             'avatar_path' => null,
             'bio' => fake()->optional()->sentence(),
-            'profile_status' => fake()->randomElement(ProfileStatus::cases()),
             'membership_type' => fake()->randomElement(MembershipType::cases()),
             'school_graduation_year' => fake()->numberBetween(2016, 2029),
             'profile_visibility' => ProfileVisibility::Public,
@@ -64,7 +62,6 @@ class UserFactory extends Factory
     {
         return $this->state(fn (array $attributes) => [
             'role' => UserRole::Admin,
-            'profile_status' => null,
             'membership_type' => null,
             'school_graduation_year' => null,
         ]);
@@ -75,7 +72,6 @@ class UserFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'role' => UserRole::Member,
             'membership_type' => MembershipType::Pupil,
-            'profile_status' => ProfileStatus::Pupil,
             'school_graduation_year' => fake()->numberBetween(2027, 2030),
         ]);
     }
@@ -85,7 +81,6 @@ class UserFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'role' => UserRole::Member,
             'membership_type' => MembershipType::Alumnus,
-            'profile_status' => fake()->randomElement([ProfileStatus::Student, ProfileStatus::Working]),
             'school_graduation_year' => fake()->numberBetween(2015, 2026),
         ]);
     }
