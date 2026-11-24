@@ -2,9 +2,7 @@
     <div class="mx-auto max-w-md pt-6">
         <div class="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
             <div class="mb-6 flex items-center gap-3">
-                <span class="inline-flex h-9 items-center justify-center rounded-lg bg-orange-500 px-2.5 text-sm font-extrabold text-white shadow-xs">
-                    ФМШ
-                </span>
+                <img src="{{ asset('images/fms-logo.jpg') }}" alt="ФМШ" class="h-10 w-10 rounded-lg object-contain">
                 <div>
                     <h1 class="text-xl font-bold text-slate-900">Вход в аккаунт</h1>
                     <p class="text-xs text-slate-500">Используйте логин и пароль, выданные школой</p>

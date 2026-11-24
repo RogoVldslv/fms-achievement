@@ -15,17 +15,29 @@
         <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
             {{-- Левая карточка (профиль) --}}
             <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-4 flex flex-col items-center justify-center text-center">
-                @if ($avatarUrl)
-                    <img
-                        src="{{ $avatarUrl }}"
-                        alt="{{ $user->fullName() }}"
-                        class="h-36 w-36 rounded-xl object-cover ring-1 ring-slate-200"
-                    >
-                @else
-                    <div class="flex h-36 w-36 items-center justify-center rounded-xl bg-orange-50 text-3xl font-bold text-orange-600 ring-1 ring-orange-200">
-                        {{ $initials }}
-                    </div>
-                @endif
+                <button
+                    type="button"
+                    wire:click="mountAction('uploadAvatar')"
+                    title="Загрузить фотографию профиля"
+                    style="border: 0; outline: none; background: transparent;"
+                    class="group relative block h-36 w-36 shrink-0 appearance-none cursor-pointer overflow-hidden rounded-xl border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40"
+                >
+                    @if ($avatarUrl)
+                        <img
+                            src="{{ $avatarUrl }}"
+                            alt="{{ $user->fullName() }}"
+                            class="h-36 w-36 rounded-xl border border-slate-200 object-cover transition group-hover:brightness-75"
+                        >
+                        <span class="pointer-events-none absolute inset-0 flex items-center justify-center bg-slate-900/45 text-xs font-semibold text-white opacity-0 transition group-hover:opacity-100">
+                            Изменить фото
+                        </span>
+                    @else
+                        <div class="flex h-36 w-36 flex-col items-center justify-center gap-1 rounded-xl border border-orange-200 bg-orange-50 text-orange-600 transition group-hover:bg-orange-100/70">
+                            <span class="text-3xl font-bold">{{ $initials }}</span>
+                            <span class="text-xs font-medium text-orange-700">Загрузить фото</span>
+                        </div>
+                    @endif
+                </button>
 
                 <h1 class="mt-4 text-xl font-bold tracking-tight text-slate-900">
                     {{ $user->fullName() }}
@@ -179,17 +191,13 @@
 
                             @if ($user->isAlumnus())
                                 <div class="rounded-xl border border-slate-200 bg-slate-50/80 p-5">
-                                    <div class="flex flex-wrap items-center justify-between gap-3">
-                                        <div>
-                                            <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                                                Образование
-                                            </div>
-                                            <p class="mt-0.5 text-xs text-slate-500">
-                                                Вузы, факультеты и дополнительные курсы
-                                            </p>
+                                    <div>
+                                        <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                                            Образование
                                         </div>
-
-                                        {{ $this->editEducationAction }}
+                                        <p class="mt-0.5 text-xs text-slate-500">
+                                            Вузы, факультеты и дополнительные курсы
+                                        </p>
                                     </div>
 
                                     @if ($user->educations->isNotEmpty())
@@ -223,7 +231,7 @@
                                         </div>
                                     @else
                                         <p class="mt-3 text-sm text-slate-500">
-                                            Вуз или курсы ещё не добавлены. Нажмите «Редактировать образование», чтобы указать место обучения.
+                                            Вуз или курсы ещё не добавлены. Нажмите «Редактировать» выше, чтобы указать место обучения.
                                         </p>
                                     @endif
                                 </div>

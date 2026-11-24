@@ -16,6 +16,17 @@ use InvalidArgumentException;
 
 class CabinetProfileService
 {
+    private const int MAX_AVATAR_BYTES = 4 * 1024 * 1024;
+
+    /**
+     * @var list<string>
+     */
+    private const array ALLOWED_AVATAR_MIMES = [
+        'image/jpeg',
+        'image/png',
+        'image/webp',
+    ];
+
     public function __construct(
         private readonly ContactValueValidator $contactValidator,
     ) {}
@@ -34,6 +45,20 @@ class CabinetProfileService
         $user->update([
             'contact_visibility' => $visibility,
         ]);
+
+        return $user->refresh();
+    }
+
+    public function updateAvatar(User $user, ?string $avatarPath): User
+    {
+        $oldAvatar = $user->avatar_path;
+        $newAvatar = $this->resolveValidatedAvatarPath($oldAvatar, $avatarPath);
+
+        $user->update([
+            'avatar_path' => $newAvatar,
+        ]);
+
+        $this->deleteOldLocalAvatar($oldAvatar, $newAvatar);
 
         return $user->refresh();
     }
@@ -57,6 +82,51 @@ class CabinetProfileService
             'avatar_path' => $newAvatar,
         ]);
 
+        $this->deleteOldLocalAvatar($oldAvatar, $newAvatar);
+
+        return $user->refresh();
+    }
+
+    private function resolveValidatedAvatarPath(?string $oldAvatar, ?string $candidate): ?string
+    {
+        $normalized = filled($candidate) ? trim((string) $candidate) : null;
+
+        if ($normalized === null || $normalized === $oldAvatar) {
+            return $normalized;
+        }
+
+        if (str_starts_with($normalized, 'http://') || str_starts_with($normalized, 'https://')) {
+            return $normalized;
+        }
+
+        if (str_contains($normalized, '..') || ! str_starts_with($normalized, 'avatars/')) {
+            throw new InvalidArgumentException('Некорректный путь к файлу аватара.');
+        }
+
+        $disk = Storage::disk('public');
+
+        if ($disk->exists($normalized)) {
+            $mime = $disk->mimeType($normalized);
+            $size = $disk->size($normalized);
+
+            if (! is_string($mime) || ! in_array($mime, self::ALLOWED_AVATAR_MIMES, true)) {
+                $disk->delete($normalized);
+
+                throw new InvalidArgumentException('Допустимы только изображения в формате JPG, PNG или WebP.');
+            }
+
+            if ($size > self::MAX_AVATAR_BYTES) {
+                $disk->delete($normalized);
+
+                throw new InvalidArgumentException('Размер фотографии не должен превышать 4 МБ.');
+            }
+        }
+
+        return $normalized;
+    }
+
+    private function deleteOldLocalAvatar(?string $oldAvatar, ?string $newAvatar): void
+    {
         if (
             filled($oldAvatar)
             && $oldAvatar !== $newAvatar
@@ -65,8 +135,6 @@ class CabinetProfileService
         ) {
             Storage::disk('public')->delete($oldAvatar);
         }
-
-        return $user->refresh();
     }
 
     /**

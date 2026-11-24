@@ -11,7 +11,6 @@ use App\Enums\ContactVisibility;
 use App\Enums\EducationKind;
 use App\Enums\EducationStatus;
 use App\Enums\MembershipType;
-use App\Enums\ProfileStatus;
 use App\Enums\ProfileVisibility;
 use App\Enums\UserRole;
 use App\Models\Achievement;
@@ -41,7 +40,7 @@ class SchemaAndSeedersTest extends TestCase
             'users' => [
                 'id', 'role', 'email', 'email_verified_at', 'password', 'remember_token',
                 'first_name', 'last_name', 'middle_name', 'avatar_path', 'bio',
-                'profile_status', 'membership_type', 'school_graduation_year', 'profile_visibility', 'contact_visibility',
+                'membership_type', 'school_graduation_year', 'profile_visibility', 'contact_visibility',
                 'created_at', 'updated_at',
             ],
             'education' => [
@@ -74,6 +73,7 @@ class SchemaAndSeedersTest extends TestCase
 
         $this->assertFalse(Schema::hasTable('achievement_ditails'));
         $this->assertFalse(Schema::hasColumn('users', 'name'));
+        $this->assertFalse(Schema::hasColumn('users', 'profile_status'));
     }
 
     public function test_factories_persist_enum_values_as_integers_and_hydrate_models(): void
@@ -83,16 +83,14 @@ class SchemaAndSeedersTest extends TestCase
             ->withProfileVisibility(ProfileVisibility::Members)
             ->withContactVisibility(ContactVisibility::OnRequest)
             ->create();
-        $alumnus = User::factory()->alumnus()->create([
-            'profile_status' => ProfileStatus::Working,
-        ]);
+        $alumnus = User::factory()->alumnus()->create();
 
         $this->assertTrue($admin->isAdmin());
         $this->assertSame(UserRole::Member, $pupil->role);
         $this->assertSame(MembershipType::Pupil, $pupil->membership_type);
         $this->assertSame(ProfileVisibility::Members, $pupil->profile_visibility);
         $this->assertSame(ContactVisibility::OnRequest, $pupil->contact_visibility);
-        $this->assertSame(ProfileStatus::Working, $alumnus->profile_status);
+        $this->assertSame(MembershipType::Alumnus, $alumnus->membership_type);
 
         $rawPupil = DB::table('users')->where('id', $pupil->id)->first();
         $this->assertSame(UserRole::Member->value, (int) $rawPupil->role);

@@ -35,9 +35,11 @@ class CabinetPanelProvider extends PanelProvider
             ->globalSearch(false)
             ->maxContentWidth(Width::SevenExtraLarge)
             ->homeUrl('/')
+            ->favicon(asset('images/fms-logo.jpg'))
+            ->brandLogoHeight('2rem')
             ->brandLogo(static fn (): HtmlString => new HtmlString(
-                '<span class="inline-flex items-center gap-2.5 font-bold text-slate-900 text-base tracking-tight">'
-                .'<span class="inline-flex h-7 items-center justify-center rounded-md bg-orange-500 px-2 text-xs font-extrabold text-white shadow-xs">ФМШ</span>'
+                '<span style="display: inline-flex; align-items: center; gap: 0.625rem;" class="inline-flex items-center gap-2.5 font-bold text-slate-900 text-base tracking-tight">'
+                .'<img src="'.e(asset('images/fms-logo.jpg')).'" alt="ФМШ" style="height: 2rem; width: 2rem; object-fit: contain;" class="h-8 w-8 shrink-0 rounded-md object-contain">'
                 .'<span>ФМШ Достижения</span>'
                 .'</span>'
             ))

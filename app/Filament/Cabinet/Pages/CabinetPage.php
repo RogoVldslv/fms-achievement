@@ -214,6 +214,32 @@ class CabinetPage extends Page
             });
     }
 
+    public function uploadAvatarAction(): Action
+    {
+        return Action::make('uploadAvatar')
+            ->label('Загрузить фото')
+            ->modalHeading('Фотография профиля')
+            ->modalSubmitActionLabel('Сохранить фото')
+            ->modalWidth('md')
+            ->fillForm(fn (): array => [
+                'avatar_path' => $this->currentUser()->avatar_path,
+            ])
+            ->schema([
+                $this->avatarUploadField(),
+            ])
+            ->action(function (array $data): void {
+                $user = app(CabinetProfileService::class)->updateAvatar(
+                    $this->currentUser(),
+                    $data['avatar_path'] ?? null,
+                );
+
+                Notification::make()
+                    ->title($user->avatar_path ? 'Фотография профиля обновлена' : 'Фотография профиля удалена')
+                    ->success()
+                    ->send();
+            });
+    }
+
     public function editProfileAction(): Action
     {
         return Action::make('editProfile')
@@ -255,19 +281,7 @@ class CabinetPage extends Page
                 $tabs = [
                     Tab::make('Профиль и о себе')
                         ->schema([
-                            FileUpload::make('avatar_path')
-                                ->label('Фотография профиля')
-                                ->image()
-                                ->disk('public')
-                                ->directory('avatars')
-                                ->visibility('public')
-                                ->maxSize(2048),
-                            Select::make('profile_status')
-                                ->label('Текущий статус')
-                                ->options($statusOptions)
-                                ->disabled($user->isPupil())
-                                ->dehydrated()
-                                ->native(false),
+                            $this->avatarUploadField(),
                             Textarea::make('bio')
                                 ->label('О себе')
                                 ->placeholder('Расскажите об олимпиадах, интересах, месте работы или проектах...')
@@ -301,54 +315,6 @@ class CabinetPage extends Page
 
                 Notification::make()
                     ->title('Настройки профиля сохранены')
-                    ->success()
-                    ->send();
-            });
-    }
-
-    public function editEducationAction(): Action
-    {
-        return Action::make('editEducation')
-            ->label('Редактировать образование')
-            ->color('gray')
-            ->outlined()
-            ->size('sm')
-            ->visible(fn (): bool => $this->currentUser()->isAlumnus())
-            ->modalHeading('Образование (Вуз / курсы)')
-            ->modalSubmitActionLabel('Сохранить')
-            ->modalWidth('2xl')
-            ->fillForm(function (): array {
-                $user = $this->currentUser();
-                Gate::authorize('create', Education::class);
-
-                $educations = $user->educations()
-                    ->orderByDesc('start_date')
-                    ->get()
-                    ->map(static fn (Education $edu): array => [
-                        'id' => $edu->id,
-                        'kind' => $edu->kind->value,
-                        'organization_name' => $edu->organization_name,
-                        'program_name' => $edu->program_name,
-                        'status' => $edu->status->value,
-                        'start_date' => $edu->start_date?->format('Y-m-d'),
-                        'end_date' => $edu->end_date?->format('Y-m-d'),
-                        'description' => $edu->description,
-                    ])
-                    ->all();
-
-                return ['educations' => $educations];
-            })
-            ->schema([
-                $this->educationRepeater(),
-            ])
-            ->action(function (array $data): void {
-                $user = $this->currentUser();
-                Gate::authorize('create', Education::class);
-
-                app(EducationService::class)->syncForAlumnus($user, $data['educations'] ?? []);
-
-                Notification::make()
-                    ->title('Образование сохранено')
                     ->success()
                     ->send();
             });
@@ -670,6 +636,20 @@ class CabinetPage extends Page
                         ->maxSize(5120),
                 ]),
         ];
+    }
+
+    private function avatarUploadField(): FileUpload
+    {
+        return FileUpload::make('avatar_path')
+            ->label('Фотография профиля')
+            ->image()
+            ->acceptedFileTypes(['image/jpeg', 'image/png', 'image/webp'])
+            ->disk('public')
+            ->directory('avatars')
+            ->visibility('public')
+            ->maxSize(4096)
+            ->rules(['dimensions:min_width=100,min_height=100,max_width=4096,max_height=4096'])
+            ->helperText('JPG, PNG или WebP, от 100×100 до 4096×4096 пикс., не более 4 МБ.');
     }
 
     private function educationRepeater(): Repeater

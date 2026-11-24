@@ -10,7 +10,6 @@ use App\Enums\ContactRequestStatus;
 use App\Enums\ContactVisibility;
 use App\Enums\EducationKind;
 use App\Enums\EducationStatus;
-use App\Enums\ProfileStatus;
 use App\Enums\ProfileVisibility;
 use App\Filament\Cabinet\Pages\CabinetPage;
 use App\Models\Achievement;
@@ -26,7 +25,8 @@ use Database\Seeders\ContactTypeSeeder;
 use Database\Seeders\ExamSubjectSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use InvalidArgumentException;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -378,5 +378,44 @@ class CabinetPageTest extends TestCase
             ->assertSee('Математика')
             ->assertSee('94')
             ->assertDontSee('+ Балл ЕГЭ');
+    }
+
+    public function test_user_can_upload_valid_avatar_and_invalid_photos_are_rejected(): void
+    {
+        Storage::fake('public');
+
+        $pupil = User::factory()->pupil()->create();
+        $this->actingAs($pupil);
+
+        $validAvatar = UploadedFile::fake()->image('avatar.jpg', 300, 300);
+
+        Livewire::test(CabinetPage::class)
+            ->assertSee('Загрузить фото')
+            ->callAction('uploadAvatar', [
+                'avatar_path' => $validAvatar,
+            ])
+            ->assertHasNoActionErrors();
+
+        $pupil->refresh();
+        $this->assertNotNull($pupil->avatar_path);
+        $this->assertSame($pupil->avatarUrl(), $pupil->getFilamentAvatarUrl());
+        $this->assertStringStartsWith('avatars/', $pupil->avatar_path);
+        Storage::disk('public')->assertExists($pupil->avatar_path);
+
+        $tooSmall = UploadedFile::fake()->image('small.png', 50, 50);
+        $wrongType = UploadedFile::fake()->create('avatar.svg', 10, 'image/svg+xml');
+        $tooBig = UploadedFile::fake()->image('huge.jpg', 300, 300)->size(4500);
+
+        Livewire::test(CabinetPage::class)
+            ->callAction('uploadAvatar', ['avatar_path' => $tooSmall])
+            ->assertHasActionErrors(['avatar_path']);
+
+        Livewire::test(CabinetPage::class)
+            ->callAction('uploadAvatar', ['avatar_path' => $wrongType])
+            ->assertHasActionErrors(['avatar_path']);
+
+        Livewire::test(CabinetPage::class)
+            ->callAction('uploadAvatar', ['avatar_path' => $tooBig])
+            ->assertHasActionErrors(['avatar_path']);
     }
 }

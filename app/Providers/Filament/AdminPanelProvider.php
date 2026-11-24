@@ -17,6 +17,7 @@ use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\VerifyCsrfToken;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\HtmlString;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 class AdminPanelProvider extends PanelProvider
@@ -29,7 +30,13 @@ class AdminPanelProvider extends PanelProvider
             ->colors([
                 'primary' => Color::Orange,
             ])
-            ->brandName('ФМШ Админ-панель')
+            ->favicon(asset('images/fms-logo.jpg'))
+            ->brandLogo(static fn (): HtmlString => new HtmlString(
+                '<span class="inline-flex items-center gap-2.5 font-bold text-slate-900 text-base tracking-tight">'
+                .'<img src="'.e(asset('images/fms-logo.jpg')).'" alt="ФМШ" class="h-8 w-8 rounded-md object-contain">'
+                .'<span>ФМШ Админ-панель</span>'
+                .'</span>'
+            ))
             ->darkMode(false)
             ->pages([
                 Dashboard::class,

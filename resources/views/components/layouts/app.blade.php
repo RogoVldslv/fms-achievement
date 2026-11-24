@@ -10,6 +10,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <title>{{ $title ? $title.' — '.config('app.name', 'FMS History') : config('app.name', 'FMS History') }}</title>
+    <link rel="icon" type="image/jpeg" href="{{ asset('images/fms-logo.jpg') }}">
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -18,9 +19,7 @@
         <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
             <div class="flex items-center gap-6">
                 <a href="{{ route('home') }}" class="inline-flex items-center gap-2.5 text-base font-bold tracking-tight text-slate-900">
-                    <span class="inline-flex h-7 items-center justify-center rounded-md bg-orange-500 px-2 text-xs font-extrabold text-white shadow-xs">
-                        ФМШ
-                    </span>
+                    <img src="{{ asset('images/fms-logo.jpg') }}" alt="ФМШ" class="h-8 w-8 rounded-md object-contain">
                     <span>ФМШ Достижения</span>
                 </a>
 
@@ -40,6 +39,13 @@
                         </a>
                     @endif
                     <a href="{{ url('/cabinet') }}" class="inline-flex items-center gap-2 text-slate-700 hover:text-slate-900">
+                        @if (auth()->user()->avatarUrl())
+                            <img
+                                src="{{ auth()->user()->avatarUrl() }}"
+                                alt="{{ auth()->user()->fullName() }}"
+                                class="h-7 w-7 rounded-full object-cover ring-1 ring-slate-200"
+                            >
+                        @endif
                         <span>{{ auth()->user()->fullName() }}</span>
                     </a>
                     <form method="POST" action="{{ route('logout') }}">
