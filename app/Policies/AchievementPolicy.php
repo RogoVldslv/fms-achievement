@@ -9,6 +9,11 @@ use App\Models\User;
 
 class AchievementPolicy
 {
+    public function viewAny(User $user): bool
+    {
+        return $user->isAdmin();
+    }
+
     public function view(User $user, Achievement $achievement): bool
     {
         return $achievement->user_id === $user->id || $user->isAdmin();
@@ -22,5 +27,15 @@ class AchievementPolicy
     public function delete(User $user, Achievement $achievement): bool
     {
         return $achievement->user_id === $user->id;
+    }
+
+    public function approve(User $user, Achievement $achievement): bool
+    {
+        return $user->isAdmin();
+    }
+
+    public function reject(User $user, Achievement $achievement): bool
+    {
+        return $user->isAdmin();
     }
 }

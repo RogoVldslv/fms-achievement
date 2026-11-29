@@ -94,6 +94,7 @@ class CabinetPageTest extends TestCase
         Livewire::test(CabinetPage::class)
             ->assertOk()
             ->assertSee('Смирнов Александр')
+            ->assertSee('СА')
             ->assertSee('Ученик · Выпуск 2026')
             ->assertSee('@asmirnov_fms')
             ->assertSee('Сумма баллов')

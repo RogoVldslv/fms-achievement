@@ -7,6 +7,7 @@ namespace App\Repositories;
 use App\Enums\AchievementModerationStatus;
 use App\Models\Achievement;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
 class AchievementRepository
@@ -51,5 +52,34 @@ class AchievementRepository
                 AchievementModerationStatus::Rejected,
             ])
             ->count();
+    }
+
+    /**
+     * @return Builder<Achievement>
+     */
+    public function adminModerationBaseQuery(): Builder
+    {
+        return Achievement::query()
+            ->with(['user', 'detail', 'evidence', 'verifiedByAdmin', 'rejectedByAdmin'])
+            ->withCount('evidence')
+            ->orderByDesc('updated_at')
+            ->orderByDesc('id');
+    }
+
+    /**
+     * @return array{pending: int, rejected: int, approved: int}
+     */
+    public function moderationTabCounts(): array
+    {
+        $counts = Achievement::query()
+            ->selectRaw('moderation_status, COUNT(*) as total')
+            ->groupBy('moderation_status')
+            ->pluck('total', 'moderation_status');
+
+        return [
+            'pending' => (int) ($counts[AchievementModerationStatus::Pending->value] ?? 0),
+            'rejected' => (int) ($counts[AchievementModerationStatus::Rejected->value] ?? 0),
+            'approved' => (int) ($counts[AchievementModerationStatus::Approved->value] ?? 0),
+        ];
     }
 }
