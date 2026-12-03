@@ -1,5 +1,6 @@
 @import '../../../../vendor/filament/filament/resources/css/theme.css';
 
-@source '../../../../app/Filament/Cabinet/**/*';
+@source '../../../../app/Filament/**/*';
+@source '../../../../app/Livewire/**/*';
 @source '../../../../app/Providers/Filament/**/*';
-@source '../../../../resources/views/filament/cabinet/**/*';
+@source '../../../../resources/views/**/*';

@@ -5,7 +5,7 @@
         $user->school_graduation_year ? 'Выпуск '.$user->school_graduation_year : null,
     ]);
     $avatarUrl = $user->avatarUrl();
-    $initials = mb_strtoupper(mb_substr($user->last_name, 0, 1).mb_substr($user->first_name, 0, 1));
+    $initials = $user->initials();
     $subjectsCount = $examResults->count();
 @endphp
 

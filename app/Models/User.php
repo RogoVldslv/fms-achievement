@@ -116,6 +116,14 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasName
         ])));
     }
 
+    public function initials(): string
+    {
+        return mb_strtoupper(
+            mb_substr(trim($this->last_name), 0, 1)
+            .mb_substr(trim($this->first_name), 0, 1)
+        );
+    }
+
     /**
      * @return HasMany<Education, $this>
      */

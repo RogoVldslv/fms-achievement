@@ -232,6 +232,8 @@ class CabinetPage extends Page
                     $data['avatar_path'] ?? null,
                 );
 
+                $this->dispatch('refresh-topbar');
+
                 Notification::make()
                     ->title($user->avatar_path ? 'Фотография профиля обновлена' : 'Фотография профиля удалена')
                     ->success()
@@ -311,6 +313,8 @@ class CabinetPage extends Page
                 if ($user->isAlumnus()) {
                     app(EducationService::class)->syncForAlumnus($user, $data['educations'] ?? []);
                 }
+
+                $this->dispatch('refresh-topbar');
 
                 Notification::make()
                     ->title('Настройки профиля сохранены')
