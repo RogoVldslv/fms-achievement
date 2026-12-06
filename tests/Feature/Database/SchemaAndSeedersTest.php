@@ -27,6 +27,7 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -174,18 +175,40 @@ class SchemaAndSeedersTest extends TestCase
     public function test_database_seeder_populates_reference_and_demo_data_idempotently(): void
     {
         $this->seed(DatabaseSeeder::class);
+
+        $firstRunAchievementCount = Achievement::query()->count();
+        $firstRunDetailCount = AchievementDetail::query()->count();
+        $firstRunEvidenceCount = AchievementEvidence::query()->count();
+
         $this->seed(DatabaseSeeder::class);
 
         $this->assertSame(10, ExamSubject::query()->count());
         $this->assertSame(6, ContactType::query()->count());
-        $this->assertSame(4, User::query()->count());
+        $this->assertSame(101, User::query()->count());
         $this->assertSame(1, User::query()->where('role', UserRole::Admin->value)->count());
+        $this->assertSame(70, User::query()->where('membership_type', MembershipType::Alumnus->value)->count());
+        $this->assertSame(30, User::query()->where('membership_type', MembershipType::Pupil->value)->count());
         $this->assertSame(3, Education::query()->count());
-        $this->assertSame(3, Achievement::query()->count());
-        $this->assertSame(6, ExamResult::query()->count());
-        $this->assertSame(3, AchievementDetail::query()->count());
-        $this->assertSame(1, AchievementEvidence::query()->count());
+        $this->assertSame($firstRunAchievementCount, Achievement::query()->count());
+        $this->assertSame($firstRunDetailCount, AchievementDetail::query()->count());
+        $this->assertSame($firstRunEvidenceCount, AchievementEvidence::query()->count());
+        $this->assertSame($firstRunAchievementCount, $firstRunDetailCount);
+        $this->assertGreaterThanOrEqual(200, $firstRunAchievementCount);
+        $this->assertSame(210, ExamResult::query()->count());
         $this->assertSame(4, UserContact::query()->count());
         $this->assertSame(2, ContactRequest::query()->count());
+
+        $membersWithoutAchievements = User::query()
+            ->where('role', UserRole::Member->value)
+            ->doesntHave('achievements')
+            ->count();
+        $this->assertSame(0, $membersWithoutAchievements);
+
+        $generatedUser = User::query()
+            ->where('role', UserRole::Member->value)
+            ->whereNotIn('email', ['pupil@fms.local', 'anna@fms.local', 'dmitry@fms.local'])
+            ->first();
+        $this->assertNotNull($generatedUser);
+        $this->assertTrue(Hash::check('password', $generatedUser->password));
     }
 }

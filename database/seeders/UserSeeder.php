@@ -14,6 +14,10 @@ use Illuminate\Support\Facades\Hash;
 
 class UserSeeder extends Seeder
 {
+    private const int TARGET_ALUMNI_COUNT = 70;
+
+    private const int TARGET_PUPIL_COUNT = 30;
+
     /**
      * Run the database seeds.
      */
@@ -21,9 +25,7 @@ class UserSeeder extends Seeder
     {
         $password = Hash::make('password');
 
-        User::query()->firstOrCreate(
-            ['email' => 'admin@fms.local'],
-            [
+        $adminAttributes = [
                 'role' => UserRole::Admin,
                 'email_verified_at' => now(),
                 'password' => $password,
@@ -32,57 +34,44 @@ class UserSeeder extends Seeder
                 'bio' => 'Модератор достижений учеников и выпускников.',
                 'profile_visibility' => ProfileVisibility::Admins,
                 'contact_visibility' => ContactVisibility::Private,
-            ],
-        );
+            ];
 
-        User::query()->firstOrCreate(
-            ['email' => 'pupil@fms.local'],
-            [
-                'role' => UserRole::Member,
-                'email_verified_at' => now(),
-                'password' => $password,
-                'first_name' => 'Иван',
-                'last_name' => 'Петров',
-                'middle_name' => 'Сергеевич',
-                'bio' => 'Учусь в 10 классе, увлекаюсь олимпиадной математикой и программированием.',
-                'membership_type' => MembershipType::Pupil,
-                'school_graduation_year' => 2028,
-                'profile_visibility' => ProfileVisibility::Public,
-                'contact_visibility' => ContactVisibility::OnRequest,
-            ],
-        );
+        User::query()->firstOrCreate(['email' => 'admin@fms.local'], $adminAttributes);
 
-        User::query()->firstOrCreate(
-            ['email' => 'anna@fms.local'],
-            [
-                'role' => UserRole::Member,
-                'email_verified_at' => now(),
-                'password' => $password,
-                'first_name' => 'Анна',
-                'last_name' => 'Смирнова',
-                'middle_name' => 'Алексеевна',
-                'bio' => 'Выпускница ФМШ, студентка факультета компьютерных наук.',
-                'membership_type' => MembershipType::Alumnus,
-                'school_graduation_year' => 2024,
-                'profile_visibility' => ProfileVisibility::Public,
-                'contact_visibility' => ContactVisibility::Members,
-            ],
-        );
+        $memberTargets = [
+            [MembershipType::Alumnus, self::TARGET_ALUMNI_COUNT],
+            [MembershipType::Pupil, self::TARGET_PUPIL_COUNT],
+        ];
 
-        User::query()->firstOrCreate(
-            ['email' => 'dmitry@fms.local'],
-            [
-                'role' => UserRole::Member,
-                'email_verified_at' => now(),
-                'password' => $password,
-                'first_name' => 'Дмитрий',
-                'last_name' => 'Соколов',
-                'bio' => 'Выпускник 2020 года, backend-разработчик.',
-                'membership_type' => MembershipType::Alumnus,
-                'school_graduation_year' => 2020,
-                'profile_visibility' => ProfileVisibility::Members,
-                'contact_visibility' => ContactVisibility::Private,
-            ],
-        );
+        foreach ($memberTargets as [$membershipType, $targetCount]) {
+            $toCreate = $targetCount - User::query()
+                ->where('role', UserRole::Member)
+                ->where('membership_type', $membershipType)
+                ->count();
+
+            if ($toCreate <= 0) {
+                continue;
+            }
+
+            $factory = $membershipType === MembershipType::Alumnus
+                ? User::factory()->alumnus()
+                : User::factory()->pupil();
+
+            $factory
+                ->count($toCreate)
+                ->state(fn (): array => [
+                    'password' => $password,
+                    'profile_visibility' => fake()->randomElement([
+                        ProfileVisibility::Public,
+                        ProfileVisibility::Public,
+                        ProfileVisibility::Public,
+                        ProfileVisibility::Members,
+                        ProfileVisibility::Admins,
+                        ProfileVisibility::Private,
+                    ]),
+                    'contact_visibility' => fake()->randomElement(ContactVisibility::cases()),
+                ])
+                ->create();
+        }
     }
 }
