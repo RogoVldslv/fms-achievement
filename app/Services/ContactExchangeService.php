@@ -7,12 +7,64 @@ namespace App\Services;
 use App\Enums\ContactRequestStatus;
 use App\Models\ContactRequest;
 use App\Models\User;
+use App\Repositories\ContactRequestRepository;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 class ContactExchangeService
 {
+    public function __construct(
+        private readonly ProfileVisibilityService $profileVisibilityService,
+        private readonly ContactRequestRepository $contactRequestRepository,
+    ) {}
+
+    /**
+     * @throws AuthorizationException
+     */
+    public function send(User $actor, User $recipient): ContactRequest
+    {
+        if ($actor->id === $recipient->id) {
+            throw new InvalidArgumentException('Нельзя отправить запрос на обмен контактами самому себе.');
+        }
+
+        if (! $this->profileVisibilityService->canViewProfile($actor, $recipient)) {
+            throw new AuthorizationException('Профиль участника недоступен для отправки запроса.');
+        }
+
+        return DB::transaction(function () use ($actor, $recipient): ContactRequest {
+            // Блокируем существующие строки обоих пользователей в порядке возрастания id:
+            // это выстраивает параллельные запросы между парой в очередь (даже если в contact_requests ещё пусто)
+            // и исключает deadlock при встречной отправке друг другу.
+            User::query()
+                ->whereIn('id', [$actor->id, $recipient->id])
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
+
+            // Проверяем, нет ли уже активного (Pending/Accepted) запроса между этой парой.
+            $existing = $this->contactRequestRepository->findActiveBetween($actor, $recipient, lockForUpdate: true);
+
+            if ($existing instanceof ContactRequest) {
+                if ($existing->status === ContactRequestStatus::Accepted) {
+                    throw new InvalidArgumentException('Обмен контактами с этим участником уже открыт.');
+                }
+
+                if ($existing->from_user_id === $actor->id) {
+                    throw new InvalidArgumentException('Запрос на обмен контактами уже отправлен и ожидает ответа.');
+                }
+
+                throw new InvalidArgumentException('Этот участник уже отправил вам входящий запрос.');
+            }
+
+            return ContactRequest::query()->create([
+                'from_user_id' => $actor->id,
+                'to_user_id' => $recipient->id,
+                'status' => ContactRequestStatus::Pending,
+            ]);
+        });
+    }
+
     /**
      * @throws AuthorizationException
      */

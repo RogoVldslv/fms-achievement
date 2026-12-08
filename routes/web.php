@@ -3,11 +3,12 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Auth\LoginController;
+use App\Livewire\CatalogPage;
+use App\Livewire\ProfilePage;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-})->name('home');
+Route::get('/', CatalogPage::class)->name('home');
+Route::get('/users/{user}', ProfilePage::class)->name('profiles.show');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [LoginController::class, 'show'])->name('login');
