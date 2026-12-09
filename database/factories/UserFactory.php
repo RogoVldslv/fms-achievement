@@ -42,9 +42,10 @@ class UserFactory extends Factory
             'avatar_path' => null,
             'bio' => fake()->optional()->sentence(),
             'membership_type' => fake()->randomElement(MembershipType::cases()),
-            'school_graduation_year' => fake()->numberBetween(2016, 2029),
+            'school_graduation_year' => fake()->numberBetween(2023, 2028),
             'profile_visibility' => ProfileVisibility::Public,
             'contact_visibility' => ContactVisibility::Members,
+            'score' => 0.0,
         ];
     }
 
@@ -64,6 +65,7 @@ class UserFactory extends Factory
             'role' => UserRole::Admin,
             'membership_type' => null,
             'school_graduation_year' => null,
+            'score' => null,
         ]);
     }
 
@@ -72,7 +74,7 @@ class UserFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'role' => UserRole::Member,
             'membership_type' => MembershipType::Pupil,
-            'school_graduation_year' => fake()->numberBetween(2027, 2030),
+            'school_graduation_year' => fake()->numberBetween(2027, 2028),
         ]);
     }
 
@@ -81,7 +83,7 @@ class UserFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'role' => UserRole::Member,
             'membership_type' => MembershipType::Alumnus,
-            'school_graduation_year' => fake()->numberBetween(2015, 2026),
+            'school_graduation_year' => fake()->numberBetween(2023, 2026),
         ]);
     }
 

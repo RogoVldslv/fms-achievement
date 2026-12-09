@@ -12,6 +12,10 @@ use Illuminate\Support\Facades\DB;
 
 class AchievementModerationService
 {
+    public function __construct(
+        private readonly UserScoreService $userScoreService,
+    ) {}
+
     /**
      * @throws AuthorizationException
      */
@@ -32,6 +36,8 @@ class AchievementModerationService
                 'rejected_by_admin_id' => null,
                 'rejection_reason' => null,
             ]);
+
+            $this->recalculateOwnerScore($locked);
 
             return $locked->fresh(['user', 'detail', 'evidence', 'verifiedByAdmin', 'rejectedByAdmin']) ?? $locked;
         });
@@ -58,7 +64,18 @@ class AchievementModerationService
                 'verified_by_admin_id' => null,
             ]);
 
+            $this->recalculateOwnerScore($locked);
+
             return $locked->fresh(['user', 'detail', 'evidence', 'verifiedByAdmin', 'rejectedByAdmin']) ?? $locked;
         });
+    }
+
+    private function recalculateOwnerScore(Achievement $achievement): void
+    {
+        $owner = $achievement->user;
+
+        if ($owner instanceof User) {
+            $this->userScoreService->recalculate($owner);
+        }
     }
 }

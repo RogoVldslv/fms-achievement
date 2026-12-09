@@ -16,6 +16,10 @@ use Illuminate\Support\Facades\Storage;
 
 class AchievementService
 {
+    public function __construct(
+        private readonly UserScoreService $userScoreService,
+    ) {}
+
     /**
      * @param  array{
      *     kind: AchievementKind|int|string,
@@ -44,6 +48,7 @@ class AchievementService
 
             $this->syncDetail($achievement, $kind, $data['result'] ?? null);
             $this->syncEvidence($achievement, $data['evidence'] ?? []);
+            $this->userScoreService->recalculate($user);
 
             return $achievement->fresh(['detail', 'evidence']) ?? $achievement;
         });
@@ -68,31 +73,35 @@ class AchievementService
         }
 
         return DB::transaction(function () use ($user, $achievement, $data): Achievement {
-            $kind = isset($data['kind']) ? $this->resolveKind($data['kind']) : $achievement->kind;
-            $moderationPayload = $this->moderationPayloadOnUpdate($user);
-            $title = $this->resolveTitle($kind, $data, $achievement->title);
+            $locked = Achievement::query()->lockForUpdate()->findOrFail($achievement->id);
 
-            $achievement->update([
+            $kind = isset($data['kind']) ? $this->resolveKind($data['kind']) : $locked->kind;
+            $moderationPayload = $this->moderationPayloadOnUpdate($user);
+            $title = $this->resolveTitle($kind, $data, $locked->title);
+
+            $locked->update([
                 'kind' => $kind,
                 'title' => $title,
                 'description' => array_key_exists('description', $data)
                     ? (filled($data['description']) ? trim((string) $data['description']) : null)
-                    : $achievement->description,
+                    : $locked->description,
                 'year' => array_key_exists('year', $data)
                     ? (filled($data['year']) ? (int) $data['year'] : null)
-                    : $achievement->year,
+                    : $locked->year,
                 ...$moderationPayload,
             ]);
 
             if (array_key_exists('result', $data) || isset($data['kind'])) {
-                $this->syncDetail($achievement, $kind, $data['result'] ?? $achievement->detail?->result);
+                $this->syncDetail($locked, $kind, $data['result'] ?? $locked->detail?->result);
             }
 
             if (array_key_exists('evidence', $data)) {
-                $this->syncEvidence($achievement, $data['evidence'] ?? []);
+                $this->syncEvidence($locked, $data['evidence'] ?? []);
             }
 
-            return $achievement->fresh(['detail', 'evidence']) ?? $achievement;
+            $this->userScoreService->recalculate($user);
+
+            return $locked->fresh(['detail', 'evidence']) ?? $locked;
         });
     }
 
@@ -105,13 +114,14 @@ class AchievementService
             throw new AuthorizationException('Вы можете удалять только свои достижения.');
         }
 
-        DB::transaction(function () use ($achievement): void {
+        DB::transaction(function () use ($user, $achievement): void {
             $filePaths = $achievement->evidence()
                 ->whereNotNull('file_path')
                 ->pluck('file_path')
                 ->all();
 
             $achievement->delete();
+            $this->userScoreService->recalculate($user);
 
             foreach ($filePaths as $path) {
                 if (is_string($path) && $path !== '') {

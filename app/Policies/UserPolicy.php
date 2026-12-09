@@ -25,10 +25,6 @@ class UserPolicy
 
     public function requestContacts(User $viewer, User $profile): bool
     {
-        if ($viewer->id === $profile->id) {
-            return false;
-        }
-
-        return $this->profileVisibilityService->canViewProfile($viewer, $profile);
+        return $this->profileVisibilityService->canRequestContacts($viewer, $profile);
     }
 }

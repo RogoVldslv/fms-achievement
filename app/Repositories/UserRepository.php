@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repositories;
 
 use App\Enums\AchievementModerationStatus;
+use App\Enums\UserRole;
 use App\Models\User;
 use App\Services\ProfileVisibilityService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -22,7 +23,10 @@ class UserRepository
      */
     public function catalogBaseQuery(?User $viewer): Builder
     {
-        return $this->profileVisibilityService->applyVisibleProfilesScope(User::query(), $viewer);
+        return $this->profileVisibilityService
+            ->applyVisibleProfilesScope(User::query(), $viewer)
+            ->where('role', UserRole::Member)
+            ->whereNotNull('score');
     }
 
     /**
@@ -53,6 +57,7 @@ class UserRepository
         $this->applyCatalogFilters($query, $filters);
 
         return $query
+            ->orderByDesc('score')
             ->orderByDesc('school_graduation_year')
             ->orderBy('last_name')
             ->orderBy('first_name')

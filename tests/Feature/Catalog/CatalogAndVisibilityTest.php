@@ -45,39 +45,54 @@ class CatalogAndVisibilityTest extends TestCase
             'last_name' => 'Участников',
             'first_name' => 'Пётр',
         ]);
-        $adminsUser = User::factory()->admin()->withProfileVisibility(ProfileVisibility::Admins)->create([
-            'last_name' => 'Админов',
-            'first_name' => 'Сергей',
-        ]);
         $privateUser = User::factory()->pupil()->withProfileVisibility(ProfileVisibility::Private)->create([
             'last_name' => 'Скрытый',
             'first_name' => 'Олег',
         ]);
+        $adminPublic = User::factory()->admin()->withProfileVisibility(ProfileVisibility::Public)->create([
+            'last_name' => 'ПубличныйАдмин',
+            'first_name' => 'Олег',
+        ]);
 
-        // Guest sees only Public
+        // Guest sees only Public members (never Members, Private, or Admins)
         $this->get(route('home'))
             ->assertOk()
             ->assertSee($publicUser->fullName())
             ->assertDontSee($membersUser->fullName())
-            ->assertDontSee($adminsUser->fullName())
-            ->assertDontSee($privateUser->fullName());
+            ->assertDontSee($privateUser->fullName())
+            ->assertDontSee($adminPublic->fullName());
 
-        // Member sees Public + Members + own Private, not Admins or foreign Private
+        // Public authenticated user sees Public + Members of others, never self, Private, or Admins
+        $this->actingAs($publicUser)
+            ->get(route('home'))
+            ->assertOk()
+            ->assertDontSee('member-card-'.$publicUser->id)
+            ->assertDontSee(route('profiles.show', $publicUser))
+            ->assertSee($membersUser->fullName())
+            ->assertDontSee($privateUser->fullName())
+            ->assertDontSee($adminPublic->fullName());
+
+        // Members-only authenticated user sees Public + other Members, never self, Private, or Admins
         $this->actingAs($membersUser)
             ->get(route('home'))
             ->assertOk()
             ->assertSee($publicUser->fullName())
-            ->assertSee($membersUser->fullName())
-            ->assertDontSee($adminsUser->fullName())
-            ->assertDontSee($privateUser->fullName());
+            ->assertDontSee('member-card-'.$membersUser->id)
+            ->assertDontSee(route('profiles.show', $membersUser))
+            ->assertDontSee($privateUser->fullName())
+            ->assertDontSee($adminPublic->fullName());
 
+        // Private authenticated user sees Public + Members, never self (Private) or Admins
         $this->actingAs($privateUser)
             ->get(route('home'))
             ->assertOk()
-            ->assertSee($privateUser->fullName())
-            ->assertDontSee($adminsUser->fullName());
+            ->assertSee($publicUser->fullName())
+            ->assertSee($membersUser->fullName())
+            ->assertDontSee('member-card-'.$privateUser->id)
+            ->assertDontSee(route('profiles.show', $privateUser))
+            ->assertDontSee($adminPublic->fullName());
 
-        // Admin sees Public + Members + Admins, not foreign Private
+        // Admin sees Public + Members of members, never Private or any Admin
         $adminViewer = User::factory()->admin()->withProfileVisibility(ProfileVisibility::Private)->create([
             'last_name' => 'Смотрящий',
             'first_name' => 'Админ',
@@ -88,8 +103,10 @@ class CatalogAndVisibilityTest extends TestCase
             ->assertOk()
             ->assertSee($publicUser->fullName())
             ->assertSee($membersUser->fullName())
-            ->assertSee($adminsUser->fullName())
-            ->assertSee($adminViewer->fullName())
+            ->assertDontSee('member-card-'.$adminViewer->id)
+            ->assertDontSee(route('profiles.show', $adminViewer))
+            ->assertDontSee($adminPublic->fullName())
+            ->assertDontSee(route('profiles.show', $adminPublic))
             ->assertDontSee($privateUser->fullName());
     }
 
@@ -248,7 +265,7 @@ class CatalogAndVisibilityTest extends TestCase
 
     public function test_profile_page_enforces_profile_visibility_and_shows_only_approved_achievements(): void
     {
-        $admin = User::factory()->admin()->withProfileVisibility(ProfileVisibility::Admins)->create();
+        $admin = User::factory()->admin()->withProfileVisibility(ProfileVisibility::Public)->create();
         $member = User::factory()->pupil()->withProfileVisibility(ProfileVisibility::Members)->create();
         $publicTarget = User::factory()->pupil()->withProfileVisibility(ProfileVisibility::Public)->create();
         $privateTarget = User::factory()->pupil()->withProfileVisibility(ProfileVisibility::Private)->create();
@@ -275,12 +292,14 @@ class CatalogAndVisibilityTest extends TestCase
         $this->get(route('profiles.show', $admin))->assertForbidden();
         $this->get(route('profiles.show', $privateTarget))->assertForbidden();
 
-        // Member access
-        $this->actingAs($member)->get(route('profiles.show', $member))->assertOk();
+        // Member access (cannot view own /users/{self} regardless of profile visibility)
+        $this->actingAs($member)->get(route('profiles.show', $publicTarget))->assertOk();
+        $this->actingAs($member)->get(route('profiles.show', $member))->assertForbidden();
         $this->actingAs($member)->get(route('profiles.show', $admin))->assertForbidden();
         $this->actingAs($member)->get(route('profiles.show', $privateTarget))->assertForbidden();
+        $this->actingAs($publicTarget)->get(route('profiles.show', $publicTarget))->assertForbidden();
 
-        // Admin access (also sees only approved achievements on public profile view)
+        // Admin access (also sees only approved achievements on public profile view, never admin or private profiles)
         $this->actingAs($admin)
             ->get(route('profiles.show', $publicTarget))
             ->assertOk()
@@ -289,14 +308,14 @@ class CatalogAndVisibilityTest extends TestCase
             ->assertDontSee('Отклонённый сертификат');
 
         $this->actingAs($admin)->get(route('profiles.show', $member))->assertOk();
-        $this->actingAs($admin)->get(route('profiles.show', $admin))->assertOk();
+        $this->actingAs($admin)->get(route('profiles.show', $admin))->assertForbidden();
         $this->actingAs($admin)->get(route('profiles.show', $privateTarget))->assertForbidden();
 
-        // Owner access to own Private profile
-        $this->actingAs($privateTarget)->get(route('profiles.show', $privateTarget))->assertOk();
+        // Owner access to own Private profile is also forbidden on /users/{id}
+        $this->actingAs($privateTarget)->get(route('profiles.show', $privateTarget))->assertForbidden();
     }
 
-    public function test_profile_page_enforces_contact_visibility_for_guest_member_admin_and_owner(): void
+    public function test_profile_page_enforces_contact_visibility_for_guest_member_and_admin(): void
     {
         $telegram = ContactType::query()->where('code', 'telegram')->firstOrFail();
 
@@ -353,21 +372,39 @@ class CatalogAndVisibilityTest extends TestCase
         $this->get(route('profiles.show', $onRequestContactsUser))->assertOk()->assertDontSee('@onrequest_tg_user');
         $this->get(route('profiles.show', $privateContactsUser))->assertOk()->assertDontSee('@private_tg_user');
 
-        // Member: sees Public + Members, NOT OnRequest or Private
+        // Member: sees Public + Members, OnRequest shows request button, Private hides button and shows privacy notice
         $this->actingAs($member)->get(route('profiles.show', $publicContactsUser))->assertOk()->assertSee('@public_tg_user');
         $this->actingAs($member)->get(route('profiles.show', $membersContactsUser))->assertOk()->assertSee('@members_tg_user');
-        $this->actingAs($member)->get(route('profiles.show', $onRequestContactsUser))->assertOk()->assertDontSee('@onrequest_tg_user');
-        $this->actingAs($member)->get(route('profiles.show', $privateContactsUser))->assertOk()->assertDontSee('@private_tg_user');
+        $this->actingAs($member)
+            ->get(route('profiles.show', $onRequestContactsUser))
+            ->assertOk()
+            ->assertDontSee('@onrequest_tg_user')
+            ->assertSee('Отправить запрос на контакты');
+        $this->actingAs($member)
+            ->get(route('profiles.show', $privateContactsUser))
+            ->assertOk()
+            ->assertDontSee('@private_tg_user')
+            ->assertDontSee('Отправить запрос на контакты')
+            ->assertSee('Участник скрыл контакты настройками приватности.');
 
         // Admin: sees Public + Members, NOT OnRequest or Private
         $this->actingAs($admin)->get(route('profiles.show', $publicContactsUser))->assertOk()->assertSee('@public_tg_user');
         $this->actingAs($admin)->get(route('profiles.show', $membersContactsUser))->assertOk()->assertSee('@members_tg_user');
-        $this->actingAs($admin)->get(route('profiles.show', $onRequestContactsUser))->assertOk()->assertDontSee('@onrequest_tg_user');
-        $this->actingAs($admin)->get(route('profiles.show', $privateContactsUser))->assertOk()->assertDontSee('@private_tg_user');
+        $this->actingAs($admin)
+            ->get(route('profiles.show', $onRequestContactsUser))
+            ->assertOk()
+            ->assertDontSee('@onrequest_tg_user')
+            ->assertSee('Отправить запрос на контакты');
+        $this->actingAs($admin)
+            ->get(route('profiles.show', $privateContactsUser))
+            ->assertOk()
+            ->assertDontSee('@private_tg_user')
+            ->assertDontSee('Отправить запрос на контакты')
+            ->assertSee('Участник скрыл контакты настройками приватности.');
 
-        // Owner always sees own Private/OnRequest contacts
-        $this->actingAs($onRequestContactsUser)->get(route('profiles.show', $onRequestContactsUser))->assertOk()->assertSee('@onrequest_tg_user');
-        $this->actingAs($privateContactsUser)->get(route('profiles.show', $privateContactsUser))->assertOk()->assertSee('@private_tg_user');
+        // Own /users/{self} page is forbidden even for Private/OnRequest owners
+        $this->actingAs($onRequestContactsUser)->get(route('profiles.show', $onRequestContactsUser))->assertForbidden();
+        $this->actingAs($privateContactsUser)->get(route('profiles.show', $privateContactsUser))->assertForbidden();
     }
 
     public function test_catalog_pagination_renders_custom_russian_paginator_and_supports_page_jump(): void

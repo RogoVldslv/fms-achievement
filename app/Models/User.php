@@ -35,6 +35,7 @@ use Illuminate\Support\Facades\Storage;
     'school_graduation_year',
     'profile_visibility',
     'contact_visibility',
+    'score',
 ])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser, HasAvatar, HasName
@@ -57,6 +58,7 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasName
             'school_graduation_year' => 'integer',
             'profile_visibility' => ProfileVisibility::class,
             'contact_visibility' => ContactVisibility::class,
+            'score' => 'float',
         ];
     }
 

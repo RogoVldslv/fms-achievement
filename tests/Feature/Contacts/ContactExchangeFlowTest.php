@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Models\UserContact;
 use App\Services\ContactExchangeService;
 use Database\Seeders\ContactTypeSeeder;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -68,7 +69,7 @@ class ContactExchangeFlowTest extends TestCase
         $recipient = User::factory()
             ->alumnus()
             ->withProfileVisibility(ProfileVisibility::Public)
-            ->withContactVisibility(ContactVisibility::Private)
+            ->withContactVisibility(ContactVisibility::OnRequest)
             ->create();
         UserContact::factory()->create([
             'user_id' => $recipient->id,
@@ -141,16 +142,15 @@ class ContactExchangeFlowTest extends TestCase
     public function test_user_cannot_send_contact_request_to_self_or_hidden_profile(): void
     {
         $member = User::factory()->pupil()->create();
-        $adminsOnly = User::factory()->admin()->withProfileVisibility(ProfileVisibility::Admins)->create();
+        $adminUser = User::factory()->admin()->withProfileVisibility(ProfileVisibility::Public)->create();
         $privateUser = User::factory()->alumnus()->withProfileVisibility(ProfileVisibility::Private)->create();
 
         $this->actingAs($member);
 
         Livewire::test(ProfilePage::class, ['user' => $member])
-            ->call('sendContactRequest')
             ->assertForbidden();
 
-        Livewire::test(ProfilePage::class, ['user' => $adminsOnly])
+        Livewire::test(ProfilePage::class, ['user' => $adminUser])
             ->assertForbidden();
 
         Livewire::test(ProfilePage::class, ['user' => $privateUser])
@@ -159,10 +159,38 @@ class ContactExchangeFlowTest extends TestCase
         $this->assertDatabaseCount('contact_requests', 0);
     }
 
+    public function test_user_cannot_send_contact_request_to_private_contacts_profile(): void
+    {
+        $sender = User::factory()->pupil()->withProfileVisibility(ProfileVisibility::Public)->create();
+        $privateContactsTarget = User::factory()
+            ->alumnus()
+            ->withProfileVisibility(ProfileVisibility::Public)
+            ->withContactVisibility(ContactVisibility::Private)
+            ->create();
+
+        $this->actingAs($sender);
+
+        Livewire::test(ProfilePage::class, ['user' => $privateContactsTarget])
+            ->assertOk()
+            ->assertSee('Участник скрыл контакты настройками приватности.')
+            ->assertDontSee('Отправить запрос на контакты')
+            ->call('sendContactRequest')
+            ->assertForbidden();
+
+        $this->assertDatabaseCount('contact_requests', 0);
+
+        $this->expectException(AuthorizationException::class);
+        app(ContactExchangeService::class)->send($sender, $privateContactsTarget);
+    }
+
     public function test_user_can_resend_contact_request_after_decline_or_revoke(): void
     {
         $sender = User::factory()->pupil()->withProfileVisibility(ProfileVisibility::Public)->create();
-        $recipient = User::factory()->alumnus()->withProfileVisibility(ProfileVisibility::Public)->create();
+        $recipient = User::factory()
+            ->alumnus()
+            ->withProfileVisibility(ProfileVisibility::Public)
+            ->withContactVisibility(ContactVisibility::OnRequest)
+            ->create();
 
         $service = app(ContactExchangeService::class);
         $first = $service->send($sender, $recipient);

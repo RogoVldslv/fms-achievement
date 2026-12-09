@@ -8,7 +8,6 @@
     $examResults = $profile->examResults;
     $subjectsCount = $examResults->count();
     $examSum = (int) $examResults->sum('score');
-    $isOwner = $viewer instanceof \App\Models\User && $viewer->id === $profile->id;
     $isMutualAccepted = $activeContactRequest?->status === \App\Enums\ContactRequestStatus::Accepted;
 @endphp
 
@@ -41,15 +40,6 @@
                 <span class="mt-2 inline-flex items-center rounded-md bg-orange-50 px-3 py-1 text-xs font-medium text-orange-700 ring-1 ring-orange-200/70">
                     {{ implode(' · ', $membershipBadgeParts) }}
                 </span>
-            @endif
-
-            @if ($isOwner)
-                <a
-                    href="{{ url('/cabinet') }}"
-                    class="mt-4 inline-flex items-center rounded-lg border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-                >
-                    Редактировать в кабинете
-                </a>
             @endif
         </div>
 
@@ -149,6 +139,10 @@
                             >
                                 Отправить запрос на контакты
                             </button>
+                        @else
+                            <div class="rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-sm text-slate-600">
+                                Участник скрыл контакты настройками приватности.
+                            </div>
                         @endif
                     </div>
                 @endif

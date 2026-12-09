@@ -32,6 +32,7 @@ return new class extends Migration
             $table->unsignedSmallInteger('school_graduation_year')->nullable();
             $table->unsignedTinyInteger('profile_visibility')->default(ProfileVisibility::Public->value);
             $table->unsignedTinyInteger('contact_visibility')->default(ContactVisibility::Private->value);
+            $table->decimal('score', 8, 2)->nullable()->index();
             $table->timestamps();
         });
 

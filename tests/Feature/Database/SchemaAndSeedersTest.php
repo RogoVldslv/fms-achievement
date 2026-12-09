@@ -42,7 +42,7 @@ class SchemaAndSeedersTest extends TestCase
                 'id', 'role', 'email', 'email_verified_at', 'password', 'remember_token',
                 'first_name', 'last_name', 'middle_name', 'avatar_path', 'bio',
                 'membership_type', 'school_graduation_year', 'profile_visibility', 'contact_visibility',
-                'created_at', 'updated_at',
+                'score', 'created_at', 'updated_at',
             ],
             'education' => [
                 'id', 'user_id', 'kind', 'organization_name', 'program_name',
@@ -179,6 +179,7 @@ class SchemaAndSeedersTest extends TestCase
         $firstRunAchievementCount = Achievement::query()->count();
         $firstRunDetailCount = AchievementDetail::query()->count();
         $firstRunEvidenceCount = AchievementEvidence::query()->count();
+        $firstRunScores = User::query()->orderBy('id')->pluck('score', 'id')->all();
 
         $this->seed(DatabaseSeeder::class);
 
@@ -203,6 +204,10 @@ class SchemaAndSeedersTest extends TestCase
             ->doesntHave('achievements')
             ->count();
         $this->assertSame(0, $membersWithoutAchievements);
+
+        $this->assertSame(0, User::query()->where('role', UserRole::Member->value)->whereNull('score')->count());
+        $this->assertSame(0, User::query()->where('role', UserRole::Admin->value)->whereNotNull('score')->count());
+        $this->assertSame($firstRunScores, User::query()->orderBy('id')->pluck('score', 'id')->all());
 
         $generatedUser = User::query()
             ->where('role', UserRole::Member->value)

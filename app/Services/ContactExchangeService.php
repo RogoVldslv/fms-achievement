@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Enums\ContactRequestStatus;
+use App\Enums\ContactVisibility;
 use App\Models\ContactRequest;
 use App\Models\User;
 use App\Repositories\ContactRequestRepository;
@@ -30,6 +31,10 @@ class ContactExchangeService
 
         if (! $this->profileVisibilityService->canViewProfile($actor, $recipient)) {
             throw new AuthorizationException('Профиль участника недоступен для отправки запроса.');
+        }
+
+        if (($recipient->contact_visibility ?? ContactVisibility::Private) !== ContactVisibility::OnRequest) {
+            throw new AuthorizationException('Участник скрыл контакты настройками приватности.');
         }
 
         return DB::transaction(function () use ($actor, $recipient): ContactRequest {

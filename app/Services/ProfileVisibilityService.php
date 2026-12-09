@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Enums\ContactVisibility;
 use App\Enums\ProfileVisibility;
+use App\Enums\UserRole;
 use App\Models\User;
 use App\Repositories\ContactRequestRepository;
 use Illuminate\Database\Eloquent\Builder;
@@ -18,8 +19,12 @@ class ProfileVisibilityService
 
     public function canViewProfile(?User $viewer, User $target): bool
     {
+        if ($target->isAdmin()) {
+            return false;
+        }
+
         if ($viewer instanceof User && $viewer->id === $target->id) {
-            return true;
+            return false;
         }
 
         $visibility = $target->profile_visibility ?? ProfileVisibility::Public;
@@ -27,7 +32,6 @@ class ProfileVisibilityService
         return match ($visibility) {
             ProfileVisibility::Public => true,
             ProfileVisibility::Members => $viewer instanceof User,
-            ProfileVisibility::Admins => $viewer instanceof User && $viewer->isAdmin(),
             ProfileVisibility::Private => false,
         };
     }
@@ -38,28 +42,24 @@ class ProfileVisibilityService
      */
     public function applyVisibleProfilesScope(Builder $query, ?User $viewer): Builder
     {
+        $query->where('role', UserRole::Member);
+
         if (! $viewer instanceof User) {
             return $query->where('profile_visibility', ProfileVisibility::Public);
         }
 
-        $allowedVisibilities = $viewer->isAdmin()
-            ? [ProfileVisibility::Public, ProfileVisibility::Members, ProfileVisibility::Admins]
-            : [ProfileVisibility::Public, ProfileVisibility::Members];
-
-        return $query->where(static function (Builder $sub) use ($allowedVisibilities, $viewer): void {
-            $sub->whereIn('profile_visibility', $allowedVisibilities)
-                ->orWhere('id', $viewer->id);
-        });
+        return $query
+            ->where('id', '!=', $viewer->id)
+            ->whereIn('profile_visibility', [
+                ProfileVisibility::Public,
+                ProfileVisibility::Members,
+            ]);
     }
 
     public function canViewContacts(?User $viewer, User $target): bool
     {
         if (! $this->canViewProfile($viewer, $target)) {
             return false;
-        }
-
-        if ($viewer instanceof User && $viewer->id === $target->id) {
-            return true;
         }
 
         if ($viewer instanceof User && $this->contactRequestRepository->hasAcceptedBetween($viewer, $target)) {
@@ -73,5 +73,22 @@ class ProfileVisibilityService
             ContactVisibility::Members => $viewer instanceof User,
             ContactVisibility::OnRequest, ContactVisibility::Private => false,
         };
+    }
+
+    public function canRequestContacts(?User $viewer, User $target): bool
+    {
+        if (! $viewer instanceof User) {
+            return false;
+        }
+
+        if (! $this->canViewProfile($viewer, $target)) {
+            return false;
+        }
+
+        if ($this->canViewContacts($viewer, $target)) {
+            return false;
+        }
+
+        return ($target->contact_visibility ?? ContactVisibility::Private) === ContactVisibility::OnRequest;
     }
 }

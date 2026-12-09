@@ -26,15 +26,15 @@ class UserSeeder extends Seeder
         $password = Hash::make('password');
 
         $adminAttributes = [
-                'role' => UserRole::Admin,
-                'email_verified_at' => now(),
-                'password' => $password,
-                'first_name' => 'Администратор',
-                'last_name' => 'Школы',
-                'bio' => 'Модератор достижений учеников и выпускников.',
-                'profile_visibility' => ProfileVisibility::Admins,
-                'contact_visibility' => ContactVisibility::Private,
-            ];
+            'role' => UserRole::Admin,
+            'email_verified_at' => now(),
+            'password' => $password,
+            'first_name' => 'Администратор',
+            'last_name' => 'Школы',
+            'bio' => 'Модератор достижений учеников и выпускников.',
+            'profile_visibility' => ProfileVisibility::Private,
+            'contact_visibility' => ContactVisibility::Private,
+        ];
 
         User::query()->firstOrCreate(['email' => 'admin@fms.local'], $adminAttributes);
 
@@ -66,7 +66,6 @@ class UserSeeder extends Seeder
                         ProfileVisibility::Public,
                         ProfileVisibility::Public,
                         ProfileVisibility::Members,
-                        ProfileVisibility::Admins,
                         ProfileVisibility::Private,
                     ]),
                     'contact_visibility' => fake()->randomElement(ContactVisibility::cases()),
