@@ -58,6 +58,7 @@ class ContactRequestRepository
     {
         return ContactRequest::query()
             ->where('to_user_id', $user->id)
+            ->where('status', '!=', ContactRequestStatus::Cancelled)
             ->with(['fromUser.contacts.contactType'])
             ->orderByRaw('CASE WHEN status = ? THEN 0 WHEN status = ? THEN 1 ELSE 2 END', [
                 ContactRequestStatus::Pending->value,

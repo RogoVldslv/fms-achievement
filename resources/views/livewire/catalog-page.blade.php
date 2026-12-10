@@ -89,7 +89,7 @@
                         ? ($member->educations->firstWhere('kind', \App\Enums\EducationKind::University) ?? $member->educations->first())
                         : null;
                     $examSum = (int) $member->examResults->sum('score');
-                    $latestAchievements = $member->achievements->take(2);
+                    $cardAchievements = $this->cardAchievementsFor($member);
                 @endphp
 
                 <article wire:key="member-card-{{ $member->id }}" class="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-xs transition hover:border-orange-200 hover:shadow-md">
@@ -111,55 +111,53 @@
                         </div>
 
                         @if ($member->isAlumnus())
-                            <div class="space-y-2 border-t border-slate-100 pt-2 text-xs">
-                                @if ($primaryEducation)
-                                    <div class="truncate">
-                                        <span class="font-semibold text-slate-900">{{ $primaryEducation->organization_name }}</span>
-                                        @if ($primaryEducation->program_name)
-                                            <span class="text-slate-500"> · {{ $primaryEducation->program_name }}</span>
-                                        @endif
-                                    </div>
-                                @endif
+                            @if ($primaryEducation || $member->examResults->isNotEmpty() || $cardAchievements['visible']->isNotEmpty())
+                                <div class="space-y-2 border-t border-slate-100 pt-2 text-xs">
+                                    @if ($primaryEducation)
+                                        <div class="truncate">
+                                            <span class="font-semibold text-slate-900">{{ $primaryEducation->organization_name }}</span>
+                                            @if ($primaryEducation->program_name)
+                                                <span class="text-slate-500"> · {{ $primaryEducation->program_name }}</span>
+                                            @endif
+                                        </div>
+                                    @endif
 
-                                @if ($member->examResults->isNotEmpty())
-                                    <div class="space-y-1">
-                                        <div class="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                                            <span>ЕГЭ</span>
-                                            <span class="text-orange-600">Сумма: {{ $examSum }}</span>
+                                    @if ($member->examResults->isNotEmpty())
+                                        <div class="space-y-1">
+                                            <div class="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                                                <span>ЕГЭ</span>
+                                                <span class="text-orange-600">Сумма: {{ $examSum }}</span>
+                                            </div>
+                                            <div class="flex flex-wrap gap-1">
+                                                @foreach ($member->examResults as $exam)
+                                                    <span class="inline-flex items-center gap-1 rounded border border-orange-200 bg-orange-50/70 px-1.5 py-0.5 text-[11px] font-medium text-slate-800">
+                                                        <span>{{ $exam->examSubject?->name }}</span>
+                                                        <span class="font-bold text-orange-600">{{ $exam->score }}</span>
+                                                    </span>
+                                                @endforeach
+                                            </div>
                                         </div>
-                                        <div class="flex flex-wrap gap-1">
-                                            @foreach ($member->examResults as $exam)
-                                                <span class="inline-flex items-center gap-1 rounded border border-orange-200 bg-orange-50/70 px-1.5 py-0.5 text-[11px] font-medium text-slate-800">
-                                                    <span>{{ $exam->examSubject?->name }}</span>
-                                                    <span class="font-bold text-orange-600">{{ $exam->score }}</span>
-                                                </span>
-                                            @endforeach
+                                    @endif
+
+                                    @if ($cardAchievements['visible']->isNotEmpty())
+                                        <div @class(['space-y-1.5', 'border-t border-slate-100 pt-2' => $primaryEducation || $member->examResults->isNotEmpty()])>
+                                            <x-catalog-card-achievements
+                                                :visible="$cardAchievements['visible']"
+                                                :peek="$cardAchievements['peek']"
+                                                :remaining-count="$cardAchievements['remainingCount']"
+                                            />
                                         </div>
-                                    </div>
-                                @endif
-                            </div>
+                                    @endif
+                                </div>
+                            @endif
                         @elseif ($member->isPupil())
                             <div class="space-y-1.5 border-t border-slate-100 pt-2">
-                                @if ($latestAchievements->isNotEmpty())
-                                    <ul class="space-y-1.5 text-xs">
-                                        @foreach ($latestAchievements as $achievement)
-                                            <li class="rounded-lg border border-slate-100 bg-slate-50/70 px-2.5 py-1.5">
-                                                <div class="truncate font-semibold text-slate-900">
-                                                    {{ $achievement->title }}
-                                                </div>
-                                                @if ($achievement->detail?->result)
-                                                    <div class="truncate font-medium text-emerald-700">
-                                                        {{ $achievement->detail->result }}
-                                                    </div>
-                                                @endif
-                                            </li>
-                                        @endforeach
-                                    </ul>
-                                @else
-                                    <p class="text-xs text-slate-500">
-                                        Подтверждённых достижений пока нет.
-                                    </p>
-                                @endif
+                                <x-catalog-card-achievements
+                                    :visible="$cardAchievements['visible']"
+                                    :peek="$cardAchievements['peek']"
+                                    :remaining-count="$cardAchievements['remainingCount']"
+                                    empty-text="Подтверждённых достижений пока нет."
+                                />
                             </div>
                         @elseif ($member->bio)
                             <div class="border-t border-slate-100 pt-2">

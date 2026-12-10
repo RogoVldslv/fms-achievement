@@ -20,6 +20,7 @@ use App\Models\ExamResult;
 use App\Models\ExamSubject;
 use App\Models\User;
 use App\Models\UserContact;
+use App\Repositories\ContactRequestRepository;
 use App\Services\EducationService;
 use Database\Seeders\ContactTypeSeeder;
 use Database\Seeders\ExamSubjectSeeder;
@@ -309,6 +310,10 @@ class CabinetPageTest extends TestCase
         $receiver = User::factory()->pupil()->create();
         $sender = User::factory()->alumnus()->create();
         $thirdUser = User::factory()->alumnus()->create();
+        $privateSender = User::factory()->alumnus()->withProfileVisibility(ProfileVisibility::Private)->create([
+            'last_name' => 'СкрытыйОтправитель',
+            'first_name' => 'Олег',
+        ]);
 
         $telegram = ContactType::query()->where('code', 'telegram')->firstOrFail();
         UserContact::factory()->create([
@@ -323,6 +328,12 @@ class CabinetPageTest extends TestCase
             'status' => ContactRequestStatus::Pending,
         ]);
 
+        ContactRequest::factory()->create([
+            'from_user_id' => $privateSender->id,
+            'to_user_id' => $receiver->id,
+            'status' => ContactRequestStatus::Pending,
+        ]);
+
         $outgoing = ContactRequest::factory()->create([
             'from_user_id' => $receiver->id,
             'to_user_id' => $thirdUser->id,
@@ -333,6 +344,10 @@ class CabinetPageTest extends TestCase
 
         Livewire::test(CabinetPage::class)
             ->call('setActiveTab', 'requests')
+            ->assertSee(route('profiles.show', $sender))
+            ->assertSee(route('profiles.show', $thirdUser))
+            ->assertSee($privateSender->fullName())
+            ->assertDontSee(route('profiles.show', $privateSender))
             ->call('acceptContactRequest', $incoming->id)
             ->assertSee('@sender_tg')
             ->call('cancelContactRequest', $outgoing->id)
@@ -344,6 +359,44 @@ class CabinetPageTest extends TestCase
         $this->assertSame(ContactRequestStatus::Revoked, $incoming->status);
         $this->assertNotNull($incoming->revoked_at);
         $this->assertSame(ContactRequestStatus::Cancelled, $outgoing->status);
+    }
+
+    public function test_cancelled_incoming_contact_request_is_hidden_from_recipient(): void
+    {
+        $recipient = User::factory()->pupil()->create();
+        $cancelledSender = User::factory()->alumnus()->create([
+            'last_name' => 'Отменивший',
+            'first_name' => 'Иван',
+        ]);
+        $pendingSender = User::factory()->alumnus()->create([
+            'last_name' => 'Ожидающий',
+            'first_name' => 'Пётр',
+        ]);
+
+        $cancelled = ContactRequest::factory()->cancelled()->create([
+            'from_user_id' => $cancelledSender->id,
+            'to_user_id' => $recipient->id,
+        ]);
+        $pending = ContactRequest::factory()->create([
+            'from_user_id' => $pendingSender->id,
+            'to_user_id' => $recipient->id,
+            'status' => ContactRequestStatus::Pending,
+        ]);
+
+        $incomingIds = app(ContactRequestRepository::class)
+            ->incomingForUser($recipient)
+            ->pluck('id')
+            ->all();
+
+        $this->assertSame([$pending->id], $incomingIds);
+        $this->assertNotContains($cancelled->id, $incomingIds);
+
+        $this->actingAs($recipient);
+
+        Livewire::test(CabinetPage::class)
+            ->call('setActiveTab', 'requests')
+            ->assertSee($pendingSender->fullName())
+            ->assertDontSee($cancelledSender->fullName());
     }
 
     public function test_user_cannot_delete_foreign_achievement(): void
@@ -418,5 +471,55 @@ class CabinetPageTest extends TestCase
         Livewire::test(CabinetPage::class)
             ->callAction('uploadAvatar', ['avatar_path' => $tooBig])
             ->assertHasActionErrors(['avatar_path']);
+    }
+
+    public function test_seeded_static_avatar_is_preserved_on_bio_edit_and_not_deleted_when_replaced_or_removed(): void
+    {
+        Storage::fake('public');
+
+        $staticPath = 'images/avatars/pupils/pupil-1.jpg';
+        $this->assertFileExists(public_path($staticPath));
+
+        $pupil = User::factory()->pupil()->create([
+            'avatar_path' => $staticPath,
+            'bio' => 'Исходное описание',
+        ]);
+        $this->actingAs($pupil);
+
+        Livewire::test(CabinetPage::class)
+            ->callAction('editProfile', [
+                'bio' => 'Обновлённое описание',
+                'avatar_path' => null,
+            ])
+            ->assertHasNoActionErrors();
+
+        $pupil->refresh();
+        $this->assertSame($staticPath, $pupil->avatar_path);
+        $this->assertSame('Обновлённое описание', $pupil->bio);
+
+        $newAvatar = UploadedFile::fake()->image('new.jpg', 300, 300);
+
+        Livewire::test(CabinetPage::class)
+            ->callAction('uploadAvatar', [
+                'avatar_path' => $newAvatar,
+            ])
+            ->assertHasNoActionErrors();
+
+        $pupil->refresh();
+        $this->assertNotNull($pupil->avatar_path);
+        $this->assertStringStartsWith('avatars/', $pupil->avatar_path);
+        $this->assertFileExists(public_path($staticPath));
+
+        $pupil->update(['avatar_path' => $staticPath]);
+
+        Livewire::test(CabinetPage::class)
+            ->callAction('uploadAvatar', [
+                'avatar_path' => null,
+            ])
+            ->assertHasNoActionErrors();
+
+        $pupil->refresh();
+        $this->assertNull($pupil->avatar_path);
+        $this->assertFileExists(public_path($staticPath));
     }
 }

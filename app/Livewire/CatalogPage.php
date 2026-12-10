@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Livewire;
 
+use App\Models\Achievement;
 use App\Models\ExamSubject;
+use App\Models\User;
 use App\Repositories\UserRepository;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -59,6 +62,42 @@ class CatalogPage extends Component
         ]);
 
         $this->resetPage();
+    }
+
+    /**
+     * @return array{
+     *     visible: Collection<int, Achievement>,
+     *     peek: ?Achievement,
+     *     remainingCount: int,
+     * }
+     */
+    public function cardAchievementsFor(User $member): array
+    {
+        $achievements = $member->achievements->values();
+        $limit = $member->isAlumnus() ? 1 : 2;
+        $search = trim($this->search);
+
+        if ($search !== '' && $achievements->count() > 1) {
+            [$matching, $others] = $achievements->partition(
+                static function (Achievement $achievement) use ($search): bool {
+                    if (mb_stripos($achievement->title, $search) !== false) {
+                        return true;
+                    }
+
+                    $result = $achievement->detail?->result;
+
+                    return $result !== null && mb_stripos($result, $search) !== false;
+                }
+            );
+
+            $achievements = $matching->concat($others)->values();
+        }
+
+        return [
+            'visible' => $achievements->take($limit)->values(),
+            'peek' => $achievements->get($limit),
+            'remainingCount' => max(0, $achievements->count() - $limit),
+        ];
     }
 
     public function render(UserRepository $userRepository): View

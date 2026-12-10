@@ -21,6 +21,7 @@ class DatabaseSeeder extends Seeder
             ExamSubjectSeeder::class,
             ContactTypeSeeder::class,
             UserSeeder::class,
+            UserAvatarSeeder::class,
             EducationSeeder::class,
             AchievementSeeder::class,
             ExamResultSeeder::class,

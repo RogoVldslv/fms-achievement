@@ -26,7 +26,7 @@
                         <img
                             src="{{ $avatarUrl }}"
                             alt="{{ $user->fullName() }}"
-                            class="h-36 w-36 rounded-xl border border-slate-200 object-cover transition group-hover:brightness-75"
+                            class="h-36 w-36 rounded-xl border border-slate-200 object-cover object-top transition group-hover:brightness-75"
                         >
                         <span class="pointer-events-none absolute inset-0 flex items-center justify-center bg-slate-900/45 text-xs font-semibold text-white opacity-0 transition group-hover:opacity-100">
                             Изменить фото
@@ -425,6 +425,12 @@
                             При принятии запроса на контакты обе стороны добровольно и взаимно открывают свои контакты друг другу независимо от общей настройки видимости контактов.
                         </div>
 
+                        @php
+                            $profileUrlFor = static fn (?\App\Models\User $target): ?string => $target instanceof \App\Models\User && \Illuminate\Support\Facades\Gate::allows('view', $target)
+                                ? route('profiles.show', $target)
+                                : null;
+                        @endphp
+
                         {{-- Входящие запросы --}}
                         <div class="space-y-3">
                             <h3 class="text-base font-bold text-slate-900">Входящие запросы</h3>
@@ -435,9 +441,21 @@
                                         <div class="flex flex-col gap-3 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
                                             <div class="space-y-1">
                                                 <div class="flex flex-wrap items-center gap-2">
-                                                    <span class="font-semibold text-slate-900">
-                                                        {{ $request->fromUser?->fullName() }}
-                                                    </span>
+                                                    @php
+                                                        $senderProfileUrl = $profileUrlFor($request->fromUser);
+                                                    @endphp
+                                                    @if ($senderProfileUrl)
+                                                        <a
+                                                            href="{{ $senderProfileUrl }}"
+                                                            class="font-semibold text-slate-900 transition hover:text-orange-600 hover:underline"
+                                                        >
+                                                            {{ $request->fromUser?->fullName() }}
+                                                        </a>
+                                                    @else
+                                                        <span class="font-semibold text-slate-900">
+                                                            {{ $request->fromUser?->fullName() }}
+                                                        </span>
+                                                    @endif
                                                     <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
                                                         {{ $request->status->label() }}
                                                     </span>
@@ -503,9 +521,21 @@
                                         <div class="flex flex-col gap-3 bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
                                             <div class="space-y-1">
                                                 <div class="flex flex-wrap items-center gap-2">
-                                                    <span class="font-semibold text-slate-900">
-                                                        {{ $request->toUser?->fullName() }}
-                                                    </span>
+                                                    @php
+                                                        $recipientProfileUrl = $profileUrlFor($request->toUser);
+                                                    @endphp
+                                                    @if ($recipientProfileUrl)
+                                                        <a
+                                                            href="{{ $recipientProfileUrl }}"
+                                                            class="font-semibold text-slate-900 transition hover:text-orange-600 hover:underline"
+                                                        >
+                                                            {{ $request->toUser?->fullName() }}
+                                                        </a>
+                                                    @else
+                                                        <span class="font-semibold text-slate-900">
+                                                            {{ $request->toUser?->fullName() }}
+                                                        </span>
+                                                    @endif
                                                     <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
                                                         {{ $request->status->label() }}
                                                     </span>

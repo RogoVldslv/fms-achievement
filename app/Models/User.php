@@ -96,6 +96,10 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, HasName
             return $this->avatar_path;
         }
 
+        if (str_starts_with($this->avatar_path, 'images/')) {
+            return asset($this->avatar_path);
+        }
+
         return Storage::disk('public')->url($this->avatar_path);
     }
 

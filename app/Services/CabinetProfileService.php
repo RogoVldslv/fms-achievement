@@ -130,8 +130,7 @@ class CabinetProfileService
         if (
             filled($oldAvatar)
             && $oldAvatar !== $newAvatar
-            && ! str_starts_with($oldAvatar, 'http://')
-            && ! str_starts_with($oldAvatar, 'https://')
+            && str_starts_with($oldAvatar, 'avatars/')
         ) {
             Storage::disk('public')->delete($oldAvatar);
         }

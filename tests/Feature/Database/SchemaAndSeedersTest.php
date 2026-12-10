@@ -24,6 +24,7 @@ use App\Models\ExamSubject;
 use App\Models\User;
 use App\Models\UserContact;
 use Database\Seeders\DatabaseSeeder;
+use Database\Seeders\UserAvatarSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -185,17 +186,17 @@ class SchemaAndSeedersTest extends TestCase
 
         $this->assertSame(10, ExamSubject::query()->count());
         $this->assertSame(6, ContactType::query()->count());
-        $this->assertSame(101, User::query()->count());
+        $this->assertSame(201, User::query()->count());
         $this->assertSame(1, User::query()->where('role', UserRole::Admin->value)->count());
-        $this->assertSame(70, User::query()->where('membership_type', MembershipType::Alumnus->value)->count());
-        $this->assertSame(30, User::query()->where('membership_type', MembershipType::Pupil->value)->count());
+        $this->assertSame(140, User::query()->where('membership_type', MembershipType::Alumnus->value)->count());
+        $this->assertSame(60, User::query()->where('membership_type', MembershipType::Pupil->value)->count());
         $this->assertSame(3, Education::query()->count());
         $this->assertSame($firstRunAchievementCount, Achievement::query()->count());
         $this->assertSame($firstRunDetailCount, AchievementDetail::query()->count());
         $this->assertSame($firstRunEvidenceCount, AchievementEvidence::query()->count());
         $this->assertSame($firstRunAchievementCount, $firstRunDetailCount);
-        $this->assertGreaterThanOrEqual(200, $firstRunAchievementCount);
-        $this->assertSame(210, ExamResult::query()->count());
+        $this->assertGreaterThanOrEqual(400, $firstRunAchievementCount);
+        $this->assertSame(420, ExamResult::query()->count());
         $this->assertSame(4, UserContact::query()->count());
         $this->assertSame(2, ContactRequest::query()->count());
 
@@ -215,5 +216,86 @@ class SchemaAndSeedersTest extends TestCase
             ->first();
         $this->assertNotNull($generatedUser);
         $this->assertTrue(Hash::check('password', $generatedUser->password));
+    }
+
+    public function test_database_seeder_assigns_seeded_avatars_with_role_matching_and_idempotently(): void
+    {
+        $this->seed(DatabaseSeeder::class);
+
+        $firstRunAvatars = User::query()->orderBy('id')->pluck('avatar_path', 'id')->all();
+
+        $this->seed(DatabaseSeeder::class);
+
+        $this->assertSame($firstRunAvatars, User::query()->orderBy('id')->pluck('avatar_path', 'id')->all());
+        $this->assertNull(User::query()->where('role', UserRole::Admin->value)->value('avatar_path'));
+        $this->assertCount(5, UserAvatarSeeder::availablePathsFor(MembershipType::Pupil));
+        $this->assertCount(5, UserAvatarSeeder::availablePathsFor(MembershipType::Alumnus));
+
+        $pupilsWithAvatar = User::query()
+            ->where('membership_type', MembershipType::Pupil->value)
+            ->whereNotNull('avatar_path')
+            ->pluck('avatar_path');
+        foreach ($pupilsWithAvatar as $path) {
+            $this->assertStringStartsWith('images/avatars/pupils/', $path);
+            $this->assertFileExists(public_path($path));
+        }
+
+        $alumniWithAvatar = User::query()
+            ->where('membership_type', MembershipType::Alumnus->value)
+            ->whereNotNull('avatar_path')
+            ->pluck('avatar_path');
+        foreach ($alumniWithAvatar as $path) {
+            $this->assertStringStartsWith('images/avatars/alumni/', $path);
+            $this->assertFileExists(public_path($path));
+        }
+
+        $membersWithAvatars = User::query()
+            ->where('role', UserRole::Member->value)
+            ->whereNotNull('avatar_path')
+            ->count();
+        $membersWithoutAvatars = User::query()
+            ->where('role', UserRole::Member->value)
+            ->whereNull('avatar_path')
+            ->count();
+        $this->assertGreaterThan(0, $membersWithAvatars);
+        $this->assertGreaterThan(0, $membersWithoutAvatars);
+    }
+
+    public function test_user_avatar_seeder_backfills_existing_members_without_avatars_idempotently(): void
+    {
+        $admin = User::factory()->admin()->create(['avatar_path' => null]);
+        $pupils = User::factory()->pupil()->count(15)->create(['avatar_path' => null]);
+        $alumni = User::factory()->alumnus()->count(15)->create(['avatar_path' => null]);
+
+        $this->seed(UserAvatarSeeder::class);
+
+        $assigned = User::query()->orderBy('id')->pluck('avatar_path', 'id')->all();
+
+        $this->assertNull($admin->fresh()?->avatar_path);
+
+        $assignedCount = 0;
+        foreach ($pupils as $pupil) {
+            $path = $pupil->fresh()?->avatar_path;
+            if ($path !== null) {
+                $this->assertStringStartsWith('images/avatars/pupils/', $path);
+                $this->assertFileExists(public_path($path));
+                $assignedCount++;
+            }
+        }
+
+        foreach ($alumni as $alumnus) {
+            $path = $alumnus->fresh()?->avatar_path;
+            if ($path !== null) {
+                $this->assertStringStartsWith('images/avatars/alumni/', $path);
+                $this->assertFileExists(public_path($path));
+                $assignedCount++;
+            }
+        }
+
+        $this->assertGreaterThan(0, $assignedCount);
+
+        $this->seed(UserAvatarSeeder::class);
+
+        $this->assertSame($assigned, User::query()->orderBy('id')->pluck('avatar_path', 'id')->all());
     }
 }

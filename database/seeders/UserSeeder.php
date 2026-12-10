@@ -14,9 +14,9 @@ use Illuminate\Support\Facades\Hash;
 
 class UserSeeder extends Seeder
 {
-    private const int TARGET_ALUMNI_COUNT = 70;
+    private const int TARGET_ALUMNI_COUNT = 140;
 
-    private const int TARGET_PUPIL_COUNT = 30;
+    private const int TARGET_PUPIL_COUNT = 60;
 
     /**
      * Run the database seeds.
@@ -61,6 +61,7 @@ class UserSeeder extends Seeder
                 ->count($toCreate)
                 ->state(fn (): array => [
                     'password' => $password,
+                    'avatar_path' => UserAvatarSeeder::randomAvatarFor($membershipType),
                     'profile_visibility' => fake()->randomElement([
                         ProfileVisibility::Public,
                         ProfileVisibility::Public,

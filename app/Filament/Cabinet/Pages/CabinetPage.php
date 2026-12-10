@@ -221,7 +221,7 @@ class CabinetPage extends Page
             ->modalSubmitActionLabel('Сохранить фото')
             ->modalWidth('md')
             ->fillForm(fn (): array => [
-                'avatar_path' => $this->currentUser()->avatar_path,
+                'avatar_path' => $this->uploadedAvatarPath($this->currentUser()->avatar_path),
             ])
             ->schema([
                 $this->avatarUploadField(),
@@ -271,7 +271,7 @@ class CabinetPage extends Page
                     : [];
 
                 return [
-                    'avatar_path' => $user->avatar_path,
+                    'avatar_path' => $this->uploadedAvatarPath($user->avatar_path),
                     'bio' => $user->bio,
                     'educations' => $educations,
                 ];
@@ -305,10 +305,16 @@ class CabinetPage extends Page
             ->action(function (array $data): void {
                 $user = $this->currentUser();
 
-                app(CabinetProfileService::class)->updateProfile($user, [
-                    'avatar_path' => $data['avatar_path'] ?? null,
+                $profileData = [
                     'bio' => $data['bio'] ?? null,
-                ]);
+                ];
+
+                $hadUploadedAvatar = $this->uploadedAvatarPath($user->avatar_path) !== null;
+                if ($hadUploadedAvatar || filled($data['avatar_path'] ?? null)) {
+                    $profileData['avatar_path'] = $data['avatar_path'] ?? null;
+                }
+
+                app(CabinetProfileService::class)->updateProfile($user, $profileData);
 
                 if ($user->isAlumnus()) {
                     app(EducationService::class)->syncForAlumnus($user, $data['educations'] ?? []);
@@ -720,6 +726,13 @@ class CabinetPage extends Page
         Gate::authorize('view', $achievement);
 
         return $achievement;
+    }
+
+    private function uploadedAvatarPath(?string $avatarPath): ?string
+    {
+        return filled($avatarPath) && str_starts_with($avatarPath, 'avatars/')
+            ? $avatarPath
+            : null;
     }
 
     private function currentUser(): User

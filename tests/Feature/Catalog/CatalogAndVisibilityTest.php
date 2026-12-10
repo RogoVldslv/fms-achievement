@@ -263,6 +263,176 @@ class CatalogAndVisibilityTest extends TestCase
             ->assertSee($pupil2028->fullName());
     }
 
+    public function test_catalog_cards_show_alumnus_latest_achievement_and_overflow_peek_for_alumnus_and_pupil(): void
+    {
+        $admin = User::factory()->admin()->withProfileVisibility(ProfileVisibility::Private)->create();
+
+        $alumnusMany = User::factory()->alumnus()->withProfileVisibility(ProfileVisibility::Public)->create([
+            'school_graduation_year' => 2025,
+            'score' => 200.0,
+        ]);
+        Achievement::factory()->olympiad()->verified($admin)->for($alumnusMany)->create([
+            'title' => 'Ачивка Выпускника 2024',
+            'year' => 2024,
+        ]);
+        Achievement::factory()->olympiad()->verified($admin)->for($alumnusMany)->create([
+            'title' => 'Ачивка Выпускника 2025',
+            'year' => 2025,
+        ]);
+        Achievement::factory()->olympiad()->verified($admin)->for($alumnusMany)->create([
+            'title' => 'Ачивка Выпускника 2026',
+            'year' => 2026,
+        ]);
+        Achievement::factory()->project()->for($alumnusMany)->create([
+            'title' => 'Ожидающая Ачивка Выпускника',
+            'year' => 2026,
+            'moderation_status' => AchievementModerationStatus::Pending,
+        ]);
+
+        $pupilMany = User::factory()->pupil()->withProfileVisibility(ProfileVisibility::Public)->create([
+            'school_graduation_year' => 2027,
+            'score' => 150.0,
+        ]);
+        Achievement::factory()->project()->verified($admin)->for($pupilMany)->create([
+            'title' => 'Ачивка Ученика 2024',
+            'year' => 2024,
+        ]);
+        Achievement::factory()->project()->verified($admin)->for($pupilMany)->create([
+            'title' => 'Ачивка Ученика 2025',
+            'year' => 2025,
+        ]);
+        Achievement::factory()->project()->verified($admin)->for($pupilMany)->create([
+            'title' => 'Ачивка Ученика 2026',
+            'year' => 2026,
+        ]);
+
+        $alumnusSingle = User::factory()->alumnus()->withProfileVisibility(ProfileVisibility::Public)->create([
+            'school_graduation_year' => 2023,
+            'score' => 100.0,
+        ]);
+        Achievement::factory()->certificate()->verified($admin)->for($alumnusSingle)->create([
+            'title' => 'Единственное достижение выпускника',
+            'year' => 2023,
+        ]);
+
+        $pupilTwo = User::factory()->pupil()->withProfileVisibility(ProfileVisibility::Public)->create([
+            'school_graduation_year' => 2028,
+            'score' => 90.0,
+        ]);
+        Achievement::factory()->certificate()->verified($admin)->for($pupilTwo)->create([
+            'title' => 'Первая ачивка ученика',
+            'year' => 2025,
+        ]);
+        Achievement::factory()->certificate()->verified($admin)->for($pupilTwo)->create([
+            'title' => 'Вторая ачивка ученика',
+            'year' => 2026,
+        ]);
+
+        $this->get(route('home', ['graduation_year' => 2025]))
+            ->assertOk()
+            ->assertSee('Ачивка Выпускника 2026')
+            ->assertSee('Ачивка Выпускника 2025')
+            ->assertSee('… ещё 2')
+            ->assertDontSee('Ачивка Выпускника 2024')
+            ->assertDontSee('Ожидающая Ачивка Выпускника');
+
+        $this->get(route('home', ['graduation_year' => 2027]))
+            ->assertOk()
+            ->assertSee('Ачивка Ученика 2026')
+            ->assertSee('Ачивка Ученика 2025')
+            ->assertSee('Ачивка Ученика 2024')
+            ->assertSee('… ещё 1');
+
+        $this->get(route('home', ['graduation_year' => 2023]))
+            ->assertOk()
+            ->assertSee('Единственное достижение выпускника')
+            ->assertDontSee('… ещё');
+
+        $this->get(route('home', ['graduation_year' => 2028]))
+            ->assertOk()
+            ->assertSee('Вторая ачивка ученика')
+            ->assertSee('Первая ачивка ученика')
+            ->assertDontSee('… ещё');
+    }
+
+    public function test_catalog_search_prioritizes_matching_achievement_first_on_alumnus_and_pupil_cards(): void
+    {
+        $admin = User::factory()->admin()->withProfileVisibility(ProfileVisibility::Private)->create();
+
+        $alumnus = User::factory()->alumnus()->withProfileVisibility(ProfileVisibility::Public)->create([
+            'school_graduation_year' => 2025,
+            'score' => 200.0,
+        ]);
+        $alumnusMatch = Achievement::factory()->olympiad()->verified($admin)->for($alumnus)->create([
+            'title' => 'Турнир Ломоносова',
+            'year' => 2024,
+        ]);
+        AchievementDetail::factory()->forAchievement($alumnusMatch)->create([
+            'result' => 'Призёр',
+        ]);
+        Achievement::factory()->olympiad()->verified($admin)->for($alumnus)->create([
+            'title' => 'Всероссийская олимпиада',
+            'year' => 2026,
+        ]);
+
+        $pupil = User::factory()->pupil()->withProfileVisibility(ProfileVisibility::Public)->create([
+            'school_graduation_year' => 2027,
+            'score' => 150.0,
+        ]);
+        $pupilMatch = Achievement::factory()->olympiad()->verified($admin)->for($pupil)->create([
+            'title' => 'Олимпиада школьников',
+            'year' => 2023,
+        ]);
+        AchievementDetail::factory()->forAchievement($pupilMatch)->create([
+            'result' => 'Диплом турнира Ломоносова',
+        ]);
+        Achievement::factory()->project()->verified($admin)->for($pupil)->create([
+            'title' => 'Олимпиада Физтех',
+            'year' => 2025,
+        ]);
+        Achievement::factory()->project()->verified($admin)->for($pupil)->create([
+            'title' => 'Московская олимпиада',
+            'year' => 2026,
+        ]);
+
+        $withoutSearch = Livewire::test(CatalogPage::class)
+            ->assertSeeInOrder(['Всероссийская олимпиада', 'Турнир Ломоносова'])
+            ->assertSeeInOrder(['Московская олимпиада', 'Олимпиада Физтех', 'Олимпиада школьников']);
+
+        $alumnus->load([
+            'achievements' => static fn ($relation) => $relation->with('detail')->orderByDesc('year')->orderByDesc('id'),
+        ]);
+        $pupil->load([
+            'achievements' => static fn ($relation) => $relation->with('detail')->orderByDesc('year')->orderByDesc('id'),
+        ]);
+
+        $this->assertSame(
+            ['Всероссийская олимпиада'],
+            $withoutSearch->instance()->cardAchievementsFor($alumnus)['visible']->pluck('title')->all(),
+        );
+        $this->assertSame(
+            ['Московская олимпиада', 'Олимпиада Физтех'],
+            $withoutSearch->instance()->cardAchievementsFor($pupil)['visible']->pluck('title')->all(),
+        );
+
+        $this->get(route('home', ['search' => 'ломоносова']))
+            ->assertOk()
+            ->assertSeeInOrder(['Турнир Ломоносова', 'Всероссийская олимпиада'])
+            ->assertSeeInOrder(['Олимпиада школьников', 'Московская олимпиада', 'Олимпиада Физтех']);
+
+        $withSearch = Livewire::test(CatalogPage::class)
+            ->set('search', 'ломоносова');
+
+        $this->assertSame(
+            ['Турнир Ломоносова'],
+            $withSearch->instance()->cardAchievementsFor($alumnus)['visible']->pluck('title')->all(),
+        );
+        $this->assertSame(
+            ['Олимпиада школьников', 'Московская олимпиада'],
+            $withSearch->instance()->cardAchievementsFor($pupil)['visible']->pluck('title')->all(),
+        );
+    }
+
     public function test_profile_page_enforces_profile_visibility_and_shows_only_approved_achievements(): void
     {
         $admin = User::factory()->admin()->withProfileVisibility(ProfileVisibility::Public)->create();
