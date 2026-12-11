@@ -38,6 +38,52 @@ class UserSeeder extends Seeder
 
         User::query()->firstOrCreate(['email' => 'admin@fms.local'], $adminAttributes);
 
+        $demoMembers = [
+            'pupil@fms.local' => [
+                'role' => UserRole::Member,
+                'email_verified_at' => now(),
+                'password' => $password,
+                'first_name' => 'Иван',
+                'last_name' => 'Соколов',
+                'avatar_path' => UserAvatarSeeder::randomAvatarFor(MembershipType::Pupil),
+                'bio' => 'Ученик профильного класса ФМШ, увлекаюсь алгоритмами и олимпиадным программированием.',
+                'membership_type' => MembershipType::Pupil,
+                'school_graduation_year' => 2027,
+                'profile_visibility' => ProfileVisibility::Public,
+                'contact_visibility' => ContactVisibility::OnRequest,
+            ],
+            'anna@fms.local' => [
+                'role' => UserRole::Member,
+                'email_verified_at' => now(),
+                'password' => $password,
+                'first_name' => 'Анна',
+                'last_name' => 'Смирнова',
+                'avatar_path' => UserAvatarSeeder::randomAvatarFor(MembershipType::Alumnus),
+                'bio' => 'Выпускница ФМШ, студентка факультета ВМК МГУ.',
+                'membership_type' => MembershipType::Alumnus,
+                'school_graduation_year' => 2024,
+                'profile_visibility' => ProfileVisibility::Public,
+                'contact_visibility' => ContactVisibility::Members,
+            ],
+            'dmitry@fms.local' => [
+                'role' => UserRole::Member,
+                'email_verified_at' => now(),
+                'password' => $password,
+                'first_name' => 'Дмитрий',
+                'last_name' => 'Ковалёв',
+                'avatar_path' => UserAvatarSeeder::randomAvatarFor(MembershipType::Alumnus),
+                'bio' => 'Выпускник ФМШ, инженер-разработчик и ментор летней школы.',
+                'membership_type' => MembershipType::Alumnus,
+                'school_graduation_year' => 2020,
+                'profile_visibility' => ProfileVisibility::Public,
+                'contact_visibility' => ContactVisibility::OnRequest,
+            ],
+        ];
+
+        foreach ($demoMembers as $email => $attributes) {
+            User::query()->firstOrCreate(['email' => $email], $attributes);
+        }
+
         $memberTargets = [
             [MembershipType::Alumnus, self::TARGET_ALUMNI_COUNT],
             [MembershipType::Pupil, self::TARGET_PUPIL_COUNT],
