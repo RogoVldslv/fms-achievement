@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Livewire;
 
+use App\Enums\ContactVisibility;
+use App\Enums\ProfileVisibility;
 use App\Models\User;
 use App\Repositories\ContactRequestRepository;
 use App\Repositories\UserRepository;
@@ -67,6 +69,11 @@ class ProfilePage extends Component
             'viewer' => $viewer,
             'canViewContacts' => $canViewContacts,
             'canRequestContacts' => $viewer instanceof User && Gate::allows('requestContacts', $profile),
+            'viewerHasPrivateProfile' => $viewer instanceof User
+                && ($viewer->profile_visibility ?? ProfileVisibility::Public) === ProfileVisibility::Private,
+            'viewerHasPrivateContacts' => $viewer instanceof User
+                && ($viewer->contact_visibility ?? ContactVisibility::Private) === ContactVisibility::Private,
+            'recipientAcceptsContactRequests' => ($profile->contact_visibility ?? ContactVisibility::Private) === ContactVisibility::OnRequest,
             'activeContactRequest' => $activeContactRequest,
         ])->layout('components.layouts.app', [
             'title' => $profile->fullName(),

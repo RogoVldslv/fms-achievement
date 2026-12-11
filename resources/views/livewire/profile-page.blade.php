@@ -127,9 +127,15 @@
                                 </div>
                             @endif
                         @elseif ($canRequestContacts)
-                            <div class="rounded-xl border border-orange-200 bg-orange-50/80 px-4 py-3 text-xs leading-5 text-orange-900">
-                                При принятии запроса стороны добровольно и взаимно открывают свои контакты друг другу — участник также увидит ваши контакты независимо от вашей настройки видимости.
-                            </div>
+                            @if ($viewerHasPrivateContacts)
+                                <div class="rounded-xl border border-orange-200 bg-orange-50/80 px-4 py-3 text-xs leading-5 text-orange-900">
+                                    Ваши контакты сейчас скрыты, но при принятии запроса они откроются <span class="font-semibold">только для этого участника</span> (для остальных они останутся скрытыми). Его контакты также станут доступны вам.
+                                </div>
+                            @else
+                                <div class="rounded-xl border border-orange-200 bg-orange-50/80 px-4 py-3 text-xs leading-5 text-orange-900">
+                                    При принятии запроса стороны добровольно и взаимно открывают свои контакты друг другу — участник также увидит ваши контакты независимо от вашей настройки видимости.
+                                </div>
+                            @endif
 
                             <button
                                 type="button"
@@ -139,6 +145,18 @@
                             >
                                 Отправить запрос на контакты
                             </button>
+                        @elseif ($viewerHasPrivateProfile && $recipientAcceptsContactRequests)
+                            <div class="space-y-3 rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-sm text-amber-900">
+                                <p>
+                                    Чтобы отправлять запросы на обмен контактами, переведите видимость своего профиля в статус «Внутреннее комьюнити» или «Публичный».
+                                </p>
+                                <a
+                                    href="{{ url('/cabinet') }}"
+                                    class="inline-flex items-center rounded-lg bg-orange-500 px-4 py-2 text-xs font-semibold text-white transition hover:bg-orange-600"
+                                >
+                                    Настроить профиль в кабинете
+                                </a>
+                            </div>
                         @else
                             <div class="rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-sm text-slate-600">
                                 Участник скрыл контакты настройками приватности.

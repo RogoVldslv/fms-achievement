@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Enums\ContactRequestStatus;
 use App\Enums\ContactVisibility;
+use App\Enums\ProfileVisibility;
 use App\Models\ContactRequest;
 use App\Models\User;
 use App\Repositories\ContactRequestRepository;
@@ -31,6 +32,10 @@ class ContactExchangeService
 
         if (! $this->profileVisibilityService->canViewProfile($actor, $recipient)) {
             throw new AuthorizationException('Профиль участника недоступен для отправки запроса.');
+        }
+
+        if (($actor->profile_visibility ?? ProfileVisibility::Public) === ProfileVisibility::Private) {
+            throw new AuthorizationException('Чтобы отправлять запросы на обмен контактами, переведите видимость профиля в «Внутреннее комьюнити» или «Публичный».');
         }
 
         if (($recipient->contact_visibility ?? ContactVisibility::Private) !== ContactVisibility::OnRequest) {

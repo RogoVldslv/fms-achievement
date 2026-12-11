@@ -81,6 +81,10 @@ class ProfileVisibilityService
             return false;
         }
 
+        if (($viewer->profile_visibility ?? ProfileVisibility::Public) === ProfileVisibility::Private) {
+            return false;
+        }
+
         if (! $this->canViewProfile($viewer, $target)) {
             return false;
         }

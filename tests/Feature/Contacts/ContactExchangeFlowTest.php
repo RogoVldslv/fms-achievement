@@ -83,7 +83,7 @@ class ContactExchangeFlowTest extends TestCase
         Livewire::test(ProfilePage::class, ['user' => $recipient])
             ->assertOk()
             ->assertDontSee('@recipient_private_tg')
-            ->assertSee('взаимно открывают свои контакты')
+            ->assertSee('только для этого участника')
             ->assertSee('Отправить запрос на контакты')
             ->call('sendContactRequest')
             ->assertHasNoErrors()
@@ -124,6 +124,13 @@ class ContactExchangeFlowTest extends TestCase
             ->assertOk()
             ->assertSee('Взаимный обмен контактами открыт')
             ->assertSee('@sender_private_tg');
+
+        // A third member still cannot see sender's Private contacts
+        $bystander = User::factory()->pupil()->withProfileVisibility(ProfileVisibility::Public)->create();
+        $this->actingAs($bystander)
+            ->get(route('profiles.show', $sender))
+            ->assertOk()
+            ->assertDontSee('@sender_private_tg');
 
         // Revoke access -> Private contacts are hidden again in both directions
         app(ContactExchangeService::class)->revoke($sender, $requestRecord->refresh());
@@ -181,6 +188,35 @@ class ContactExchangeFlowTest extends TestCase
 
         $this->expectException(AuthorizationException::class);
         app(ContactExchangeService::class)->send($sender, $privateContactsTarget);
+    }
+
+    public function test_user_with_private_profile_cannot_send_contact_request_and_sees_profile_visibility_prompt(): void
+    {
+        $privateProfileSender = User::factory()
+            ->pupil()
+            ->withProfileVisibility(ProfileVisibility::Private)
+            ->create();
+
+        $onRequestRecipient = User::factory()
+            ->alumnus()
+            ->withProfileVisibility(ProfileVisibility::Public)
+            ->withContactVisibility(ContactVisibility::OnRequest)
+            ->create();
+
+        $this->actingAs($privateProfileSender);
+
+        Livewire::test(ProfilePage::class, ['user' => $onRequestRecipient])
+            ->assertOk()
+            ->assertSee('переведите видимость своего профиля в статус «Внутреннее комьюнити» или «Публичный»')
+            ->assertSee(url('/cabinet'))
+            ->assertDontSee('Отправить запрос на контакты')
+            ->call('sendContactRequest')
+            ->assertForbidden();
+
+        $this->assertDatabaseCount('contact_requests', 0);
+
+        $this->expectException(AuthorizationException::class);
+        app(ContactExchangeService::class)->send($privateProfileSender, $onRequestRecipient);
     }
 
     public function test_user_can_resend_contact_request_after_decline_or_revoke(): void
